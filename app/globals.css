@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+@theme {
+  /* Tennis green accent */
+  --color-court-50: #effcf3;
+  --color-court-100: #d8f6e1;
+  --color-court-200: #b3ebc6;
+  --color-court-300: #7fd9a2;
+  --color-court-400: #47bf79;
+  --color-court-500: #22a35b;
+  --color-court-600: #158448;
+  --color-court-700: #13693c;
+  --color-court-800: #145332;
+  --color-court-900: #12452b;
+  --color-ball: #d9f24a;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-gray-50 text-gray-900 antialiased;
+  }
+}
+
+@utility input {
+  @apply block w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-base text-gray-900 placeholder:text-gray-400 focus:border-court-500 focus:ring-2 focus:ring-court-200 focus:outline-none;
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility btn-primary {
+  @apply btn bg-court-600 text-white hover:bg-court-700;
+}
+
+@utility btn-secondary {
+  @apply btn border border-gray-300 bg-white text-gray-800 hover:bg-gray-50;
+}
+
+@utility btn-danger {
+  @apply btn border border-red-200 bg-white text-red-600 hover:bg-red-50;
+}
+
+@utility card {
+  @apply rounded-2xl border border-gray-200 bg-white p-4 shadow-sm;
+}
+
+@utility chip {
+  @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+}

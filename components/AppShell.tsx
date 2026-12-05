@@ -1,0 +1,73 @@
+"use client";
+
+import Link from "next/link";
+import { useAuth } from "./AuthProvider";
+import { BottomNav } from "./BottomNav";
+import { ProfileForm } from "./ProfileForm";
+import { ErrorBox, Spinner } from "./ui";
+
+function Header() {
+  return (
+    <header className="sticky top-0 z-20 border-b border-court-700 bg-court-600 pt-[env(safe-area-inset-top)] text-white">
+      <div className="mx-auto flex max-w-xl items-center gap-2 px-4 py-3">
+        <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight">
+          <span className="inline-block h-5 w-5 rounded-full bg-ball ring-2 ring-white/70" />
+          TourMate
+        </Link>
+        <span className="ml-auto text-xs text-court-100">ITF players&apos; board</span>
+      </div>
+    </header>
+  );
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const { loading, error, profile } = useAuth();
+
+  let content: React.ReactNode;
+  if (loading) {
+    content = <Spinner label="Loading…" />;
+  } else if (error === "not-configured") {
+    content = (
+      <ErrorBox>
+        Supabase keys are missing. Add <code>NEXT_PUBLIC_SUPABASE_URL</code> and <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>{" "}
+        (see README), then restart / redeploy.
+      </ErrorBox>
+    );
+  } else if (error) {
+    content = (
+      <div className="space-y-3">
+        <ErrorBox>
+          Could not sign in: {error}. Check that <b>Anonymous sign-ins</b> are enabled in Supabase (see README).
+        </ErrorBox>
+        <button className="btn-secondary w-full" onClick={() => location.reload()}>
+          Try again
+        </button>
+      </div>
+    );
+  } else if (!profile) {
+    content = (
+      <div className="space-y-4">
+        <div>
+          <h1 className="text-2xl font-bold">Welcome 👋</h1>
+          <p className="mt-1 text-sm text-gray-600">
+            Find a roommate, share a taxi, get a hitting partner or a stringer at your next ITF tournament. Tell other
+            players who you are — it takes 30 seconds.
+          </p>
+        </div>
+        <div className="card">
+          <ProfileForm submitLabel="Start" onSaved={() => {}} />
+        </div>
+      </div>
+    );
+  } else {
+    content = children;
+  }
+
+  return (
+    <>
+      <Header />
+      <main className="mx-auto max-w-xl px-4 pt-4 pb-28">{content}</main>
+      {profile && <BottomNav />}
+    </>
+  );
+}
