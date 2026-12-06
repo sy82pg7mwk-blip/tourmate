@@ -18,7 +18,7 @@ export default function ProfilePage() {
     if (!userId) return;
     const { data, error } = await supabase()
       .from("posts")
-      .select("*, section:sections(id,name,flag)")
+      .select("*, section:sections(id,name,country,flag)")
       .eq("user_id", userId)
       .order("created_at", { ascending: false });
     if (error) setError(errorText(error));
@@ -77,7 +77,7 @@ export default function ProfilePage() {
         (posts === null ? (
           <Spinner />
         ) : posts.length === 0 ? (
-          <Empty>You have no posts yet. Open a country and tap “+ New post”.</Empty>
+          <Empty>You have no posts yet. Open a place and tap “+ New post”.</Empty>
         ) : (
           <div className="space-y-3">
             {posts.map((p) => (

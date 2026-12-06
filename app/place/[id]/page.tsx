@@ -69,7 +69,7 @@ export default function SectionPage() {
     return (
       <div className="space-y-3">
         {error && <ErrorBox>{error}</ErrorBox>}
-        <Empty>Section not found.</Empty>
+        <Empty>This place was not found — it may have been deleted.</Empty>
         <Link href="/" className="btn-secondary w-full">
           ← Back
         </Link>
@@ -83,7 +83,10 @@ export default function SectionPage() {
           ‹
         </Link>
         <span className="text-3xl leading-none">{section.flag || "🎾"}</span>
-        <h1 className="text-2xl font-bold">{section.name}</h1>
+        <div className="min-w-0">
+          <h1 className="truncate text-2xl leading-tight font-bold">{section.name}</h1>
+          {section.country && <p className="text-sm text-gray-500">{section.country}</p>}
+        </div>
       </div>
 
       {/* Tabs stay on top while scrolling */}

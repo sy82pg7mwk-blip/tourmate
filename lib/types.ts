@@ -17,9 +17,11 @@ export type Author = Pick<Profile, "id" | "name" | "country" | "tour" | "whatsap
 
 export const AUTHOR_COLS = "id,name,country,tour,whatsapp,telegram,instagram,avatar_url";
 
+/** A place where tournaments are held (e.g. "Monastir", Tunisia) */
 export type Section = {
   id: string;
   name: string;
+  country: string | null;
   flag: string | null;
   sort_order: number;
 };

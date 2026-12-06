@@ -12,7 +12,7 @@ import { errorText } from "./ui";
 
 export type PostWithAuthor = Post & {
   author?: Author | null;
-  section?: { id: string; name: string; flag: string | null } | null;
+  section?: { id: string; name: string; country: string | null; flag: string | null } | null;
 };
 
 export function PostCard({ post, onChanged }: { post: PostWithAuthor; onChanged: () => void }) {

@@ -1,5 +1,5 @@
 -- =====================================================================
--- TourMate v2 — database + photo storage + security rules (RLS)
+-- TourMate v3 — database + photo storage + security rules (RLS)
 -- How to use: Supabase -> SQL Editor -> New query -> paste ALL of this
 -- file -> Run. Safe to run again (it keeps profiles, sections, posts and
 -- chat). It removes the old v1 tables (tournaments, "I'm going").
@@ -47,17 +47,26 @@ returns boolean language sql stable security definer set search_path = '' as $$
 $$;
 
 -- ---------------------------------------------------------------------
--- 2. SECTIONS — countries (e.g. Tunisia). Only admins can add/edit.
+-- 2. SECTIONS — places where tournaments are held (e.g. "Monastir",
+--    "Antalya — Megasaray", or a whole country like "Tunisia").
+--    Only admins can add / edit / delete them. Deleting a place also
+--    deletes its posts and chat messages.
 -- ---------------------------------------------------------------------
 create table if not exists public.sections (
   id          uuid primary key default gen_random_uuid(),
-  name        text not null unique check (char_length(trim(name)) between 1 and 60),
+  name        text not null check (char_length(trim(name)) between 1 and 60),
   flag        text check (flag is null or char_length(flag) <= 16),
   sort_order  int not null default 0,
   created_at  timestamptz not null default now()
 );
-insert into public.sections (name, flag, sort_order) values ('Tunisia', '🇹🇳', 0)
-on conflict (name) do nothing;
+alter table public.sections add column if not exists country text;
+alter table public.sections drop constraint if exists sections_country_len;
+alter table public.sections add constraint sections_country_len check (country is null or char_length(country) <= 60);
+-- the same place name may exist in different countries
+alter table public.sections drop constraint if exists sections_name_key;
+insert into public.sections (name, country, flag, sort_order)
+select 'Tunisia', null, '🇹🇳', 0
+where not exists (select 1 from public.sections);
 
 -- ---------------------------------------------------------------------
 -- 3. POSTS — the feed inside a section

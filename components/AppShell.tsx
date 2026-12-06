@@ -50,7 +50,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div>
           <h1 className="text-2xl font-bold">Welcome 👋</h1>
           <p className="mt-1 text-sm text-gray-600">
-            Find a roommate, share a taxi, get a hitting partner or a stringer at ITF tournaments — and chat with other players in the same country. Tell other
+            Find a roommate, share a taxi, get a hitting partner or a stringer at ITF tournaments — and chat with other players at the same place. Tell other
             players who you are — it takes 30 seconds.
           </p>
         </div>

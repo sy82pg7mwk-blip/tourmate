@@ -6,7 +6,7 @@ import { ServiceWorker } from "@/components/ServiceWorker";
 
 export const metadata: Metadata = {
   title: "TourMate — ITF players' board",
-  description: "Find a roommate, share a taxi, a hitting partner or a stringer at ITF tournaments. Board and live chat by country.",
+  description: "Find a roommate, share a taxi, a hitting partner or a stringer at ITF tournaments. Board and live chat for each tournament place.",
   applicationName: "TourMate",
   appleWebApp: { capable: true, title: "TourMate", statusBarStyle: "default" },
   icons: {
