@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useAuth } from "./AuthProvider";
+import { Avatar } from "./Avatar";
 import { BottomNav } from "./BottomNav";
 import { ProfileForm } from "./ProfileForm";
 import { ErrorBox, Spinner } from "./ui";
 
 function Header() {
+  const { profile } = useAuth();
   return (
     <header className="sticky top-0 z-20 border-b border-court-700 bg-court-600 pt-[env(safe-area-inset-top)] text-white">
       <div className="mx-auto flex h-14 max-w-xl items-center gap-2 px-4">
@@ -14,7 +16,17 @@ function Header() {
           <span className="inline-block h-5 w-5 rounded-full bg-ball ring-2 ring-white/70" />
           TourMate
         </Link>
-        <span className="ml-auto text-xs text-court-100">ITF players&apos; board</span>
+        {profile ? (
+          // Profile is also reachable from the top, in case something covers the bottom bar
+          <Link href="/profile" className="ml-auto flex items-center gap-2 rounded-full py-1 pr-1 pl-3 text-sm font-medium hover:bg-white/10" aria-label="My profile">
+            <span className="max-w-[9rem] truncate">{profile.name}</span>
+            <span className="rounded-full ring-2 ring-white/70">
+              <Avatar name={profile.name} url={profile.avatar_url} size={32} />
+            </span>
+          </Link>
+        ) : (
+          <span className="ml-auto text-xs text-court-100">ITF players&apos; board</span>
+        )}
       </div>
     </header>
   );
