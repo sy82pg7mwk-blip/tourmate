@@ -8,37 +8,40 @@ export type Profile = {
   whatsapp: string | null;
   telegram: string | null;
   instagram: string | null;
+  avatar_url: string | null;
+  is_admin: boolean;
 };
 
-export type Tournament = {
+/** Public info about a player shown next to posts and chat messages */
+export type Author = Pick<Profile, "id" | "name" | "country" | "tour" | "whatsapp" | "telegram" | "instagram" | "avatar_url">;
+
+export const AUTHOR_COLS = "id,name,country,tour,whatsapp,telegram,instagram,avatar_url";
+
+export type Section = {
   id: string;
   name: string;
-  city: string;
-  country: string;
-  category: string;
-  start_date: string;
-  end_date: string;
-  created_by: string;
-};
-
-export type Attendance = {
-  id: string;
-  tournament_id: string;
-  user_id: string;
-  arrival_date: string;
-  departure_date: string;
+  flag: string | null;
+  sort_order: number;
 };
 
 export type PostCategory = "roommate" | "transfer" | "practice" | "stringing" | "bring_sell";
 
 export type Post = {
   id: string;
-  tournament_id: string;
+  section_id: string;
   user_id: string;
   category: PostCategory;
   body: string;
   event_date: string | null;
   price: string | null;
   is_closed: boolean;
+  created_at: string;
+};
+
+export type Message = {
+  id: string;
+  section_id: string;
+  user_id: string;
+  body: string;
   created_at: string;
 };

@@ -1,8 +1,22 @@
 -- =====================================================================
--- TourMate — database schema + security rules (RLS) for Supabase
+-- TourMate v2 — database + photo storage + security rules (RLS)
 -- How to use: Supabase -> SQL Editor -> New query -> paste ALL of this
--- file -> Run. It is safe to run again (it will not delete your data).
+-- file -> Run. Safe to run again (it keeps profiles, sections, posts and
+-- chat). It removes the old v1 tables (tournaments, "I'm going").
 -- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- 0. Remove old v1 tables (tournaments / attendances / old posts)
+-- ---------------------------------------------------------------------
+drop table if exists public.attendances cascade;
+do $$
+begin
+  if exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'posts' and column_name = 'tournament_id') then
+    drop table public.posts cascade;
+  end if;
+end $$;
+drop table if exists public.tournaments cascade;
 
 -- ---------------------------------------------------------------------
 -- 1. PROFILES — one row per player (id = the anonymous auth user id)
@@ -17,74 +31,76 @@ create table if not exists public.profiles (
   instagram   text check (instagram is null or char_length(instagram) <= 40),
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now(),
-  -- at least one contact is required
   constraint profiles_has_contact check (
     coalesce(nullif(trim(whatsapp), ''), nullif(trim(telegram), ''), nullif(trim(instagram), '')) is not null
   )
 );
+alter table public.profiles add column if not exists avatar_url text;
+alter table public.profiles add column if not exists is_admin boolean not null default false;
+alter table public.profiles drop constraint if exists profiles_avatar_url_len;
+alter table public.profiles add constraint profiles_avatar_url_len check (avatar_url is null or char_length(avatar_url) <= 500);
+
+-- Helper: is the current user an admin? (used by the rules below)
+create or replace function public.is_admin()
+returns boolean language sql stable security definer set search_path = '' as $$
+  select coalesce((select p.is_admin from public.profiles p where p.id = (select auth.uid())), false);
+$$;
 
 -- ---------------------------------------------------------------------
--- 2. TOURNAMENTS — any player can add one
+-- 2. SECTIONS — countries (e.g. Tunisia). Only admins can add/edit.
 -- ---------------------------------------------------------------------
-create table if not exists public.tournaments (
+create table if not exists public.sections (
   id          uuid primary key default gen_random_uuid(),
-  name        text not null check (char_length(trim(name)) between 1 and 100),
-  city        text not null check (char_length(trim(city)) between 1 and 60),
-  country     text not null check (char_length(trim(country)) between 1 and 60),
-  category    text not null check (char_length(trim(category)) between 1 and 20),
-  start_date  date not null,
-  end_date    date not null,
-  created_by  uuid not null default auth.uid() references public.profiles (id) on delete cascade,
-  created_at  timestamptz not null default now(),
-  constraint tournaments_dates check (end_date >= start_date)
+  name        text not null unique check (char_length(trim(name)) between 1 and 60),
+  flag        text check (flag is null or char_length(flag) <= 16),
+  sort_order  int not null default 0,
+  created_at  timestamptz not null default now()
 );
-create index if not exists tournaments_start_date_idx on public.tournaments (start_date);
+insert into public.sections (name, flag, sort_order) values ('Tunisia', '🇹🇳', 0)
+on conflict (name) do nothing;
 
 -- ---------------------------------------------------------------------
--- 3. ATTENDANCES — "I'm going" (one per player per tournament)
--- ---------------------------------------------------------------------
-create table if not exists public.attendances (
-  id             uuid primary key default gen_random_uuid(),
-  tournament_id  uuid not null references public.tournaments (id) on delete cascade,
-  user_id        uuid not null default auth.uid() references public.profiles (id) on delete cascade,
-  arrival_date   date not null,
-  departure_date date not null,
-  created_at     timestamptz not null default now(),
-  constraint attendances_dates check (departure_date >= arrival_date),
-  constraint attendances_unique unique (tournament_id, user_id)
-);
-create index if not exists attendances_tournament_idx on public.attendances (tournament_id);
-create index if not exists attendances_user_idx on public.attendances (user_id);
-
--- ---------------------------------------------------------------------
--- 4. POSTS — announcements inside a tournament
+-- 3. POSTS — the feed inside a section
 -- ---------------------------------------------------------------------
 create table if not exists public.posts (
-  id             uuid primary key default gen_random_uuid(),
-  tournament_id  uuid not null references public.tournaments (id) on delete cascade,
-  user_id        uuid not null default auth.uid() references public.profiles (id) on delete cascade,
-  category       text not null check (category in ('roommate', 'transfer', 'practice', 'stringing', 'bring_sell')),
-  body           text not null check (char_length(trim(body)) between 1 and 1000),
-  event_date     date,
-  price          text check (price is null or char_length(price) <= 30),
-  is_closed      boolean not null default false,
-  created_at     timestamptz not null default now()
+  id          uuid primary key default gen_random_uuid(),
+  section_id  uuid not null references public.sections (id) on delete cascade,
+  user_id     uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  category    text not null check (category in ('roommate', 'transfer', 'practice', 'stringing', 'bring_sell')),
+  body        text not null check (char_length(trim(body)) between 1 and 1000),
+  event_date  date,
+  price       text check (price is null or char_length(price) <= 30),
+  is_closed   boolean not null default false,
+  created_at  timestamptz not null default now()
 );
-create index if not exists posts_tournament_idx on public.posts (tournament_id, created_at desc);
+create index if not exists posts_section_idx on public.posts (section_id, created_at desc);
 create index if not exists posts_user_idx on public.posts (user_id);
 
 -- ---------------------------------------------------------------------
--- 5. ROW LEVEL SECURITY
---    Everyone who is signed in (including anonymous players) can READ.
---    You can only CREATE / CHANGE / DELETE your own rows.
+-- 4. MESSAGES — the shared chat of a section
 -- ---------------------------------------------------------------------
-alter table public.profiles    enable row level security;
-alter table public.tournaments enable row level security;
-alter table public.attendances enable row level security;
-alter table public.posts       enable row level security;
+create table if not exists public.messages (
+  id          uuid primary key default gen_random_uuid(),
+  section_id  uuid not null references public.sections (id) on delete cascade,
+  user_id     uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  body        text not null check (char_length(trim(body)) between 1 and 1000),
+  created_at  timestamptz not null default now()
+);
+create index if not exists messages_section_idx on public.messages (section_id, created_at desc);
+
+-- ---------------------------------------------------------------------
+-- 5. ROW LEVEL SECURITY
+--    Signed-in players (anonymous too) can READ everything.
+--    You can only create / change / delete YOUR OWN rows.
+--    Sections (countries) can only be changed by admins.
+-- ---------------------------------------------------------------------
+alter table public.profiles enable row level security;
+alter table public.sections enable row level security;
+alter table public.posts    enable row level security;
+alter table public.messages enable row level security;
 
 -- PROFILES
-drop policy if exists "profiles: read"   on public.profiles;
+drop policy if exists "profiles: read"       on public.profiles;
 drop policy if exists "profiles: insert own" on public.profiles;
 drop policy if exists "profiles: update own" on public.profiles;
 drop policy if exists "profiles: delete own" on public.profiles;
@@ -93,25 +109,15 @@ create policy "profiles: insert own" on public.profiles for insert to authentica
 create policy "profiles: update own" on public.profiles for update to authenticated using (id = (select auth.uid())) with check (id = (select auth.uid()));
 create policy "profiles: delete own" on public.profiles for delete to authenticated using (id = (select auth.uid()));
 
--- TOURNAMENTS
-drop policy if exists "tournaments: read"       on public.tournaments;
-drop policy if exists "tournaments: insert own" on public.tournaments;
-drop policy if exists "tournaments: update own" on public.tournaments;
-drop policy if exists "tournaments: delete own" on public.tournaments;
-create policy "tournaments: read"       on public.tournaments for select to authenticated using (true);
-create policy "tournaments: insert own" on public.tournaments for insert to authenticated with check (created_by = (select auth.uid()));
-create policy "tournaments: update own" on public.tournaments for update to authenticated using (created_by = (select auth.uid())) with check (created_by = (select auth.uid()));
-create policy "tournaments: delete own" on public.tournaments for delete to authenticated using (created_by = (select auth.uid()));
-
--- ATTENDANCES
-drop policy if exists "attendances: read"       on public.attendances;
-drop policy if exists "attendances: insert own" on public.attendances;
-drop policy if exists "attendances: update own" on public.attendances;
-drop policy if exists "attendances: delete own" on public.attendances;
-create policy "attendances: read"       on public.attendances for select to authenticated using (true);
-create policy "attendances: insert own" on public.attendances for insert to authenticated with check (user_id = (select auth.uid()));
-create policy "attendances: update own" on public.attendances for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
-create policy "attendances: delete own" on public.attendances for delete to authenticated using (user_id = (select auth.uid()));
+-- SECTIONS
+drop policy if exists "sections: read"         on public.sections;
+drop policy if exists "sections: admin insert" on public.sections;
+drop policy if exists "sections: admin update" on public.sections;
+drop policy if exists "sections: admin delete" on public.sections;
+create policy "sections: read"         on public.sections for select to authenticated using (true);
+create policy "sections: admin insert" on public.sections for insert to authenticated with check ((select public.is_admin()));
+create policy "sections: admin update" on public.sections for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
+create policy "sections: admin delete" on public.sections for delete to authenticated using ((select public.is_admin()));
 
 -- POSTS
 drop policy if exists "posts: read"       on public.posts;
@@ -123,8 +129,31 @@ create policy "posts: insert own" on public.posts for insert to authenticated wi
 create policy "posts: update own" on public.posts for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 create policy "posts: delete own" on public.posts for delete to authenticated using (user_id = (select auth.uid()));
 
+-- MESSAGES (no editing, only send and delete own)
+drop policy if exists "messages: read"       on public.messages;
+drop policy if exists "messages: insert own" on public.messages;
+drop policy if exists "messages: delete own" on public.messages;
+create policy "messages: read"       on public.messages for select to authenticated using (true);
+create policy "messages: insert own" on public.messages for insert to authenticated with check (user_id = (select auth.uid()));
+create policy "messages: delete own" on public.messages for delete to authenticated using (user_id = (select auth.uid()));
+
 -- ---------------------------------------------------------------------
--- 6. Keep updated_at fresh on profile edits
+-- 6. Table permissions for the API (RLS above still decides which rows)
+--    Players can NOT set "is_admin" themselves: they may only write the
+--    columns listed below. You switch is_admin on in the Table Editor.
+-- ---------------------------------------------------------------------
+revoke all on public.profiles, public.sections, public.posts, public.messages from anon;
+revoke all on public.profiles, public.sections, public.posts, public.messages from authenticated;
+grant select, delete on public.profiles to authenticated;
+grant insert (id, name, country, tour, whatsapp, telegram, instagram, avatar_url) on public.profiles to authenticated;
+grant update (name, country, tour, whatsapp, telegram, instagram, avatar_url) on public.profiles to authenticated;
+grant select, insert, update, delete on public.sections, public.posts to authenticated;
+grant select, insert, delete on public.messages to authenticated;
+revoke execute on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+
+-- ---------------------------------------------------------------------
+-- 7. Keep updated_at fresh on profile edits
 -- ---------------------------------------------------------------------
 create or replace function public.touch_updated_at()
 returns trigger language plpgsql set search_path = '' as $$
@@ -133,14 +162,44 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists profiles_touch_updated_at on public.profiles;
 create trigger profiles_touch_updated_at
   before update on public.profiles
   for each row execute function public.touch_updated_at();
 
 -- ---------------------------------------------------------------------
--- 7. Table permissions for the API (RLS above still decides which rows)
+-- 8. REALTIME — chat messages appear instantly
 -- ---------------------------------------------------------------------
-revoke all on public.profiles, public.tournaments, public.attendances, public.posts from anon;
-grant select, insert, update, delete on public.profiles, public.tournaments, public.attendances, public.posts to authenticated;
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables
+                 where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'messages') then
+    alter publication supabase_realtime add table public.messages;
+  end if;
+end $$;
+
+-- ---------------------------------------------------------------------
+-- 9. STORAGE — "avatars" bucket for profile photos
+--    Anyone can view photos; a player can only upload/replace/delete
+--    files inside their own folder: avatars/<their user id>/...
+-- ---------------------------------------------------------------------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', true, 2097152, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update
+  set public = excluded.public,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "avatars: read"       on storage.objects;
+drop policy if exists "avatars: insert own" on storage.objects;
+drop policy if exists "avatars: update own" on storage.objects;
+drop policy if exists "avatars: delete own" on storage.objects;
+create policy "avatars: read" on storage.objects for select to authenticated
+  using (bucket_id = 'avatars');
+create policy "avatars: insert own" on storage.objects for insert to authenticated
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "avatars: update own" on storage.objects for update to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text)
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "avatars: delete own" on storage.objects for delete to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);

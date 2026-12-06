@@ -1,34 +1,26 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { categoryInfo } from "@/lib/constants";
 import { fmtDay, timeAgo } from "@/lib/format";
-import type { Post, Profile } from "@/lib/types";
+import type { Author, Post } from "@/lib/types";
 import { useAuth } from "./AuthProvider";
+import { Avatar } from "./Avatar";
 import { ContactButtons } from "./ContactButtons";
 import { errorText } from "./ui";
 
 export type PostWithAuthor = Post & {
-  author?: Profile | null;
-  tournament?: { id: string; name: string } | null;
+  author?: Author | null;
+  section?: { id: string; name: string; flag: string | null } | null;
 };
 
-export function PostCard({
-  post,
-  tournamentName,
-  onChanged,
-}: {
-  post: PostWithAuthor;
-  tournamentName?: string;
-  onChanged: () => void;
-}) {
+export function PostCard({ post, onChanged }: { post: PostWithAuthor; onChanged: () => void }) {
   const { userId } = useAuth();
   const [busy, setBusy] = useState(false);
   const mine = post.user_id === userId;
   const cat = categoryInfo(post.category);
-  const tName = tournamentName ?? post.tournament?.name;
+  const author = post.author;
 
   async function toggleClosed() {
     setBusy(true);
@@ -49,6 +41,21 @@ export function PostCard({
 
   return (
     <article className={`card space-y-3 ${post.is_closed ? "opacity-60" : ""}`}>
+      <header className="flex items-center gap-3">
+        <Avatar name={author?.name ?? "?"} url={author?.avatar_url} size={40} />
+        <div className="min-w-0 flex-1">
+          <div className="truncate font-semibold">
+            {author?.name ?? "Player"} {mine && <span className="font-normal text-court-700">(you)</span>}
+          </div>
+          <div className="truncate text-xs text-gray-500">
+            {author?.country}
+            {author && " · "}
+            {timeAgo(post.created_at)}
+            {post.section && ` · ${post.section.flag ?? ""} ${post.section.name}`}
+          </div>
+        </div>
+      </header>
+
       <div className="flex flex-wrap items-center gap-2">
         <span className={`chip ${cat.color}`}>
           {cat.emoji} {cat.label}
@@ -56,28 +63,14 @@ export function PostCard({
         {post.is_closed && <span className="chip bg-gray-200 text-gray-700">Closed</span>}
         {post.event_date && <span className="chip bg-gray-100 text-gray-700">📅 {fmtDay(post.event_date)}</span>}
         {post.price && <span className="chip bg-gray-100 text-gray-700">💶 {post.price}</span>}
-        <span className="ml-auto text-xs text-gray-400">{timeAgo(post.created_at)}</span>
       </div>
 
-      {post.tournament && (
-        <Link href={`/tournaments/${post.tournament.id}`} className="block text-xs font-medium text-court-700">
-          {post.tournament.name} →
-        </Link>
-      )}
+      <p className="text-[15px] leading-snug break-words whitespace-pre-wrap">{post.body}</p>
 
-      <p className="text-[15px] leading-snug whitespace-pre-wrap break-words">{post.body}</p>
-
-      {post.author && (
-        <div className="text-sm text-gray-600">
-          <span className="font-semibold text-gray-800">{post.author.name}</span> · {post.author.country}
-          {mine && <span className="ml-1 text-court-700">(you)</span>}
-        </div>
-      )}
-
-      {!mine && post.author && !post.is_closed && (
+      {!mine && author && !post.is_closed && (
         <ContactButtons
-          person={post.author}
-          message={`Hi ${post.author.name}! I saw your "${cat.label}" post on TourMate${tName ? ` (${tName})` : ""}.`}
+          person={author}
+          message={`Hi ${author.name}! I saw your "${cat.label}" post on TourMate${post.section ? ` (${post.section.name})` : ""}.`}
         />
       )}
 

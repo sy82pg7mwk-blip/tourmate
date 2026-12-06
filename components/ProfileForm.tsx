@@ -4,6 +4,7 @@ import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { Profile, Tour } from "@/lib/types";
 import { useAuth } from "./AuthProvider";
+import { AvatarPicker } from "./AvatarPicker";
 import { ErrorBox, Field, errorText } from "./ui";
 
 export function ProfileForm({ onSaved, submitLabel = "Save" }: { onSaved?: () => void; submitLabel?: string }) {
@@ -14,6 +15,7 @@ export function ProfileForm({ onSaved, submitLabel = "Save" }: { onSaved?: () =>
   const [whatsapp, setWhatsapp] = useState(profile?.whatsapp ?? "");
   const [telegram, setTelegram] = useState(profile?.telegram ?? "");
   const [instagram, setInstagram] = useState(profile?.instagram ?? "");
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(profile?.avatar_url ?? null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -28,16 +30,19 @@ export function ProfileForm({ onSaved, submitLabel = "Save" }: { onSaved?: () =>
     }
     if (!userId) return;
     setSaving(true);
-    const row: Omit<Profile, "id"> & { id: string } = {
-      id: userId,
+    const row: Omit<Profile, "id" | "is_admin"> = {
       name: name.trim(),
       country: country.trim(),
       tour,
       whatsapp: whatsapp.trim() || null,
       telegram: telegram.trim() || null,
       instagram: instagram.trim() || null,
+      avatar_url: avatarUrl,
     };
-    const { error } = await supabase().from("profiles").upsert(row);
+    // "is_admin" is never sent: players cannot change it (only you, in Supabase).
+    const { error } = profile
+      ? await supabase().from("profiles").update(row).eq("id", userId)
+      : await supabase().from("profiles").insert({ id: userId, ...row });
     setSaving(false);
     if (error) {
       setError(errorText(error));
@@ -50,6 +55,10 @@ export function ProfileForm({ onSaved, submitLabel = "Save" }: { onSaved?: () =>
 
   return (
     <form onSubmit={submit} className="space-y-4">
+      {userId && <AvatarPicker userId={userId} name={name} url={avatarUrl} onChange={setAvatarUrl} />}
+      {profile && avatarUrl !== (profile.avatar_url ?? null) && (
+        <p className="-mt-2 text-xs font-medium text-amber-700">Press “Save” below to keep the new photo.</p>
+      )}
       <Field label="Name">
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} placeholder="e.g. Alex Petrov" />
       </Field>

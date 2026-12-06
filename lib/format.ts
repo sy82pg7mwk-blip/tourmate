@@ -7,33 +7,8 @@ export function fmtDay(d: string) {
   return toDate(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 }
 
-export function fmtRange(a: string, b: string) {
-  const da = toDate(a);
-  const db = toDate(b);
-  const sameYear = da.getUTCFullYear() === db.getUTCFullYear();
-  const end = db.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-  const start = da.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    ...(sameYear ? {} : { year: "numeric" }),
-    timeZone: "UTC",
-  });
-  return `${start} – ${end}`;
-}
 
-export function todayISO() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
 
-export function addDays(iso: string, days: number) {
-  const d = toDate(iso);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
 
 export function timeAgo(ts: string) {
   const sec = Math.max(0, Math.floor((Date.now() - new Date(ts).getTime()) / 1000));
@@ -47,7 +22,11 @@ export function timeAgo(ts: string) {
   return new Date(ts).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
-/** Two date ranges overlap? */
-export function overlaps(a1: string, a2: string, b1: string, b2: string) {
-  return a1 <= b2 && b1 <= a2;
+
+/** Time of a chat message: "14:05", or "3 Dec 14:05" if not today */
+export function fmtTime(ts: string) {
+  const d = new Date(ts);
+  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  if (d.toDateString() === new Date().toDateString()) return time;
+  return `${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} ${time}`;
 }

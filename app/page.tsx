@@ -1,107 +1,114 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { todayISO } from "@/lib/format";
-import type { Tournament } from "@/lib/types";
+import type { Section } from "@/lib/types";
 import { useAuth } from "@/components/AuthProvider";
-import { TournamentCard } from "@/components/TournamentCard";
-import { Empty, ErrorBox, Spinner, errorText } from "@/components/ui";
+import { Empty, ErrorBox, Field, Spinner, errorText } from "@/components/ui";
 
-type Row = Tournament & { attendances: { count: number }[] };
+type Row = Section & { posts: { count: number }[] };
 
-export default function TournamentsPage() {
-  const { userId } = useAuth();
+export default function HomePage() {
+  const { profile } = useAuth();
   const [rows, setRows] = useState<Row[] | null>(null);
-  const [mine, setMine] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
-  const [showPast, setShowPast] = useState(false);
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase()
+      .from("sections")
+      .select("*, posts(count)")
+      .order("sort_order")
+      .order("name");
+    if (error) setError(errorText(error));
+    setRows((data as Row[]) ?? []);
+  }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      setRows(null);
-      const sb = supabase();
-      let q = sb.from("tournaments").select("*, attendances(count)");
-      if (showPast) q = q.lt("end_date", todayISO()).order("start_date", { ascending: false });
-      else q = q.gte("end_date", todayISO()).order("start_date", { ascending: true });
-      const [{ data, error }, my] = await Promise.all([
-        q.limit(500),
-        sb.from("attendances").select("tournament_id").eq("user_id", userId!),
-      ]);
-      if (cancelled) return;
-      if (error) setError(errorText(error));
-      setRows((data as Row[]) ?? []);
-      setMine(new Set((my.data ?? []).map((r: { tournament_id: string }) => r.tournament_id)));
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [userId, showPast]);
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!rows) return [];
-    if (!q) return rows;
-    return rows.filter((t) => `${t.city} ${t.country} ${t.name} ${t.category}`.toLowerCase().includes(q));
-  }, [rows, query]);
+    load();
+  }, [load]);
 
   return (
     <div className="space-y-4">
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Tournaments</h1>
-          <p className="text-sm text-gray-500">See who else is going and team up.</p>
-        </div>
-        <Link href="/tournaments/new" className="btn-primary shrink-0">
-          + Add
-        </Link>
-      </div>
-
-      <input
-        className="input"
-        type="search"
-        placeholder="Search city or country…"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
-
-      <div className="flex gap-2">
-        {[
-          { v: false, l: "Upcoming" },
-          { v: true, l: "Past" },
-        ].map((o) => (
-          <button
-            key={o.l}
-            onClick={() => setShowPast(o.v)}
-            className={`chip px-3 py-1 text-sm ${showPast === o.v ? "bg-court-600 text-white" : "bg-white text-gray-700 ring-1 ring-gray-300"}`}
-          >
-            {o.l}
-          </button>
-        ))}
+      <div>
+        <h1 className="text-2xl font-bold">Countries</h1>
+        <p className="text-sm text-gray-500">Pick where you play — find a roommate, a taxi, a hitting partner or a stringer.</p>
       </div>
 
       {error && <ErrorBox>{error}</ErrorBox>}
       {rows === null ? (
         <Spinner />
-      ) : filtered.length === 0 ? (
-        <Empty>
-          {query ? "No tournaments match your search." : "No tournaments yet."}
-          <div className="mt-3">
-            <Link href="/tournaments/new" className="btn-primary">
-              Add a tournament
-            </Link>
-          </div>
-        </Empty>
+      ) : rows.length === 0 ? (
+        <Empty>No countries yet.</Empty>
       ) : (
         <div className="space-y-3">
-          {filtered.map((t) => (
-            <TournamentCard key={t.id} t={t} going={mine.has(t.id)} goingCount={t.attendances?.[0]?.count ?? 0} />
-          ))}
+          {rows.map((s) => {
+            const n = s.posts?.[0]?.count ?? 0;
+            return (
+              <Link
+                key={s.id}
+                href={`/country/${s.id}`}
+                className="card flex items-center gap-4 transition hover:border-court-300 active:bg-gray-50"
+              >
+                <span className="text-4xl leading-none">{s.flag || "🎾"}</span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-lg font-semibold">{s.name}</h2>
+                  <p className="text-sm text-gray-500">
+                    {n} {n === 1 ? "post" : "posts"} · Board & Chat
+                  </p>
+                </div>
+                <span className="text-2xl text-gray-300">›</span>
+              </Link>
+            );
+          })}
         </div>
       )}
+
+      {profile?.is_admin && <AddSection onAdded={load} />}
     </div>
+  );
+}
+
+/** Only visible to admins (profiles.is_admin = true). The database also checks it. */
+function AddSection({ onAdded }: { onAdded: () => void }) {
+  const [name, setName] = useState("");
+  const [flag, setFlag] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSaving(true);
+    const { error } = await supabase().from("sections").insert({ name: name.trim(), flag: flag.trim() || null });
+    setSaving(false);
+    if (error) {
+      setError(errorText(error));
+      return;
+    }
+    setName("");
+    setFlag("");
+    onAdded();
+  }
+
+  return (
+    <form onSubmit={submit} className="card space-y-3 border-dashed border-court-300">
+      <div className="flex items-center gap-2">
+        <h2 className="font-semibold">Add a country</h2>
+        <span className="chip bg-ball text-court-900">Admin</span>
+      </div>
+      <div className="grid grid-cols-[1fr_6rem] gap-3">
+        <Field label="Name">
+          <input className="input" value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} placeholder="e.g. Egypt" />
+        </Field>
+        <Field label="Flag">
+          <input className="input text-center" value={flag} onChange={(e) => setFlag(e.target.value)} maxLength={16} placeholder="🇪🇬" />
+        </Field>
+      </div>
+      {error && <ErrorBox>{error}</ErrorBox>}
+      <button className="btn-primary w-full" disabled={saving}>
+        {saving ? "Adding…" : "Add country"}
+      </button>
+    </form>
   );
 }

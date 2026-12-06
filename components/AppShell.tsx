@@ -9,7 +9,7 @@ import { ErrorBox, Spinner } from "./ui";
 function Header() {
   return (
     <header className="sticky top-0 z-20 border-b border-court-700 bg-court-600 pt-[env(safe-area-inset-top)] text-white">
-      <div className="mx-auto flex max-w-xl items-center gap-2 px-4 py-3">
+      <div className="mx-auto flex h-14 max-w-xl items-center gap-2 px-4">
         <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight">
           <span className="inline-block h-5 w-5 rounded-full bg-ball ring-2 ring-white/70" />
           TourMate
@@ -50,7 +50,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div>
           <h1 className="text-2xl font-bold">Welcome 👋</h1>
           <p className="mt-1 text-sm text-gray-600">
-            Find a roommate, share a taxi, get a hitting partner or a stringer at your next ITF tournament. Tell other
+            Find a roommate, share a taxi, get a hitting partner or a stringer at ITF tournaments — and chat with other players in the same country. Tell other
             players who you are — it takes 30 seconds.
           </p>
         </div>

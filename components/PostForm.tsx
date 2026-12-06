@@ -15,12 +15,12 @@ const placeholders: Record<PostCategory, string> = {
 };
 
 export function PostForm({
-  tournamentId,
+  sectionId,
   initialCategory,
   onDone,
   onCancel,
 }: {
-  tournamentId: string;
+  sectionId: string;
   initialCategory?: PostCategory;
   onDone: () => void;
   onCancel: () => void;
@@ -39,7 +39,7 @@ export function PostForm({
     const { error } = await supabase()
       .from("posts")
       .insert({
-        tournament_id: tournamentId,
+        section_id: sectionId,
         category,
         body: body.trim(),
         event_date: date || null,
