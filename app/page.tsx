@@ -10,7 +10,7 @@ import { Empty, ErrorBox, Field, Spinner, errorText } from "@/components/ui";
 type Row = Section & { posts: { count: number }[] };
 
 export default function HomePage() {
-  const { profile } = useAuth();
+  const { profile, isAnonymous } = useAuth();
   const isAdmin = Boolean(profile?.is_admin);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -53,6 +53,12 @@ export default function HomePage() {
           Pick the tournament place — find a roommate, a taxi, a hitting partner or a stringer.
         </p>
       </div>
+
+      {isAnonymous && (
+        <Link href="/profile" className="block rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          ⚠️ <b>Your account is not saved.</b> Add an email and password so you don&apos;t lose your profile →
+        </Link>
+      )}
 
       {rows && rows.length > 5 && (
         <input className="input" type="search" placeholder="Search place or country…" value={query} onChange={(e) => setQuery(e.target.value)} />

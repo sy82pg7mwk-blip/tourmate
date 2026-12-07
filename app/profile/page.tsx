@@ -6,10 +6,11 @@ import { useAuth } from "@/components/AuthProvider";
 import { Avatar } from "@/components/Avatar";
 import { PostCard, type PostWithAuthor } from "@/components/PostCard";
 import { ProfileForm } from "@/components/ProfileForm";
+import { SaveAccountForm } from "@/components/SaveAccountForm";
 import { Empty, ErrorBox, Spinner, errorText } from "@/components/ui";
 
 export default function ProfilePage() {
-  const { userId, profile } = useAuth();
+  const { userId, profile, email, isAnonymous, signOut } = useAuth();
   const [tab, setTab] = useState<"posts" | "edit">("posts");
   const [posts, setPosts] = useState<PostWithAuthor[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +47,8 @@ export default function ProfilePage() {
         </div>
       </section>
 
+      {isAnonymous && <SaveAccountForm />}
+
       <div className="grid grid-cols-2 rounded-xl bg-gray-200 p-1 text-sm font-semibold">
         {(
           [
@@ -66,10 +69,6 @@ export default function ProfilePage() {
           <div className="card">
             <ProfileForm />
           </div>
-          <p className="px-1 text-xs text-gray-500">
-            Your account is stored in this browser — no email or password. If you clear the browser data or switch phones,
-            you will start with a new empty profile.
-          </p>
         </div>
       )}
 
@@ -85,6 +84,30 @@ export default function ProfilePage() {
             ))}
           </div>
         ))}
+
+      <section className="card space-y-3">
+        <h2 className="font-semibold">Account</h2>
+        {isAnonymous ? (
+          <p className="text-sm text-amber-800">Not saved yet — add an email and password above.</p>
+        ) : (
+          <p className="text-sm text-gray-600">
+            Logged in as <b className="break-all text-gray-900">{email}</b>. Use this email and password to log in on any phone.
+          </p>
+        )}
+        <button
+          className="btn-secondary w-full"
+          onClick={async () => {
+            if (
+              isAnonymous &&
+              !confirm("Your account is NOT saved. If you log out now, you will lose this profile forever. Log out anyway?")
+            )
+              return;
+            await signOut();
+          }}
+        >
+          Log out
+        </button>
+      </section>
     </div>
   );
 }

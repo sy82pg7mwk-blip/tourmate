@@ -212,3 +212,52 @@ create policy "avatars: update own" on storage.objects for update to authenticat
   with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
 create policy "avatars: delete own" on storage.objects for delete to authenticated
   using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- ---------------------------------------------------------------------
+-- 10. "Save my account" (same as supabase/save-account.sql)
+-- ---------------------------------------------------------------------
+create or replace function public.save_anonymous_account(p_email text, p_password text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  uid uuid := auth.uid();
+  e text := lower(trim(p_email));
+begin
+  if uid is null then
+    raise exception 'You are not signed in';
+  end if;
+  if not exists (select 1 from auth.users where id = uid and is_anonymous) then
+    raise exception 'This account is already saved';
+  end if;
+  if e !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' then
+    raise exception 'Please enter a valid email';
+  end if;
+  if char_length(coalesce(p_password, '')) < 6 or octet_length(p_password) > 72 then
+    raise exception 'Password must be 6 to 72 characters';
+  end if;
+  if exists (select 1 from auth.users where lower(email) = e) then
+    raise exception 'This email is already registered. Use another email, or log out and log in with it';
+  end if;
+
+  update auth.users
+     set email = e,
+         encrypted_password = extensions.crypt(p_password, extensions.gen_salt('bf', 10)),
+         email_confirmed_at = now(),
+         is_anonymous = false,
+         raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
+                             || jsonb_build_object('provider', 'email', 'providers', jsonb_build_array('email')),
+         updated_at = now()
+   where id = uid;
+
+  insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
+  values (gen_random_uuid(), uid, uid::text, 'email',
+          jsonb_build_object('sub', uid::text, 'email', e, 'email_verified', true, 'phone_verified', false),
+          now(), now(), now());
+end;
+$$;
+
+revoke execute on function public.save_anonymous_account(text, text) from public, anon;
+grant execute on function public.save_anonymous_account(text, text) to authenticated;

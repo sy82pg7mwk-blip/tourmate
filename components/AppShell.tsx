@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useAuth } from "./AuthProvider";
+import { AuthScreen } from "./AuthScreen";
 import { Avatar } from "./Avatar";
 import { BottomNav } from "./BottomNav";
 import { ProfileForm } from "./ProfileForm";
@@ -33,7 +34,7 @@ function Header() {
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { loading, error, profile } = useAuth();
+  const { loading, error, profile, userId, signOut } = useAuth();
 
   let content: React.ReactNode;
   if (loading) {
@@ -45,12 +46,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         (see README), then restart / redeploy.
       </ErrorBox>
     );
+  } else if (!userId) {
+    content = <AuthScreen />;
   } else if (error) {
     content = (
       <div className="space-y-3">
-        <ErrorBox>
-          Could not sign in: {error}. Check that <b>Anonymous sign-ins</b> are enabled in Supabase (see README).
-        </ErrorBox>
+        <ErrorBox>Could not load your profile: {error}</ErrorBox>
         <button className="btn-secondary w-full" onClick={() => location.reload()}>
           Try again
         </button>
@@ -60,15 +61,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     content = (
       <div className="space-y-4">
         <div>
-          <h1 className="text-2xl font-bold">Welcome 👋</h1>
-          <p className="mt-1 text-sm text-gray-600">
-            Find a roommate, share a taxi, get a hitting partner or a stringer at ITF tournaments — and chat with other players at the same place. Tell other
-            players who you are — it takes 30 seconds.
-          </p>
+          <h1 className="text-2xl font-bold">Your profile</h1>
+          <p className="mt-1 text-sm text-gray-600">Tell other players who you are — it takes 30 seconds.</p>
         </div>
         <div className="card">
           <ProfileForm submitLabel="Start" onSaved={() => {}} />
         </div>
+        <button className="w-full text-center text-sm text-gray-500" onClick={signOut}>
+          Log out
+        </button>
       </div>
     );
   } else {
