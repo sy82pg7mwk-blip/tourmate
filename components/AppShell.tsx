@@ -6,6 +6,7 @@ import { AuthScreen } from "./AuthScreen";
 import { Avatar } from "./Avatar";
 import { BottomNav } from "./BottomNav";
 import { ProfileForm } from "./ProfileForm";
+import { SetPasswordForm } from "./SetPasswordForm";
 import { ErrorBox, Spinner } from "./ui";
 
 function Header() {
@@ -34,7 +35,7 @@ function Header() {
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { loading, error, profile, userId, signOut } = useAuth();
+  const { loading, error, profile, userId, signOut, needsPassword, passwordSet } = useAuth();
 
   let content: React.ReactNode;
   if (loading) {
@@ -48,6 +49,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   } else if (!userId) {
     content = <AuthScreen />;
+  } else if (needsPassword) {
+    content = <SetPasswordForm onCancel={passwordSet} />;
   } else if (error) {
     content = (
       <div className="space-y-3">
