@@ -10,7 +10,7 @@ import { SaveAccountForm } from "@/components/SaveAccountForm";
 import { Empty, ErrorBox, Spinner, errorText } from "@/components/ui";
 
 export default function ProfilePage() {
-  const { userId, profile, email, isAnonymous, signOut } = useAuth();
+  const { userId, profile, email, isAnonymous, signOut, askPassword } = useAuth();
   const [tab, setTab] = useState<"posts" | "edit">("posts");
   const [posts, setPosts] = useState<PostWithAuthor[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -93,6 +93,11 @@ export default function ProfilePage() {
           <p className="text-sm text-gray-600">
             Logged in as <b className="break-all text-gray-900">{email}</b>. Use this email and password to log in on any phone.
           </p>
+        )}
+        {!isAnonymous && (
+          <button className="btn-secondary w-full" onClick={askPassword}>
+            Change password
+          </button>
         )}
         <button
           className="btn-secondary w-full"

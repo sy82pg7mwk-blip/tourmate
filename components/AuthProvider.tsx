@@ -4,12 +4,21 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import type { User } from "@supabase/supabase-js";
 import { isConfigured, supabase } from "@/lib/supabase";
 import type { Profile } from "@/lib/types";
+import { needsPasswordFlag, setNeedsPasswordFlag } from "@/lib/passwordFlag";
 
 type AuthState = {
   userId: string | null;
   email: string | null;
   /** true for old accounts created without email (they should "Save my account") */
   isAnonymous: boolean;
+  /** email waiting for confirmation (link sent, not opened yet) */
+  pendingEmail: string | null;
+  /** true when the player must choose a password (after confirming email / "Forgot password?") */
+  needsPassword: boolean;
+  /** show the "Choose a password" form (also used for "Change password") */
+  askPassword: () => void;
+  /** call after the password was saved, or to cancel */
+  passwordSet: () => void;
   profile: Profile | null;
   loading: boolean;
   error: string | null;
@@ -23,6 +32,10 @@ const AuthContext = createContext<AuthState>({
   userId: null,
   email: null,
   isAnonymous: false,
+  pendingEmail: null,
+  needsPassword: false,
+  askPassword: () => {},
+  passwordSet: () => {},
   profile: null,
   loading: true,
   error: null,
@@ -40,6 +53,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [needsPassword, setNeedsPassword] = useState(false);
+
+  const askPassword = useCallback(() => {
+    setNeedsPasswordFlag(true);
+    setNeedsPassword(true);
+  }, []);
+  const passwordSet = useCallback(() => {
+    setNeedsPasswordFlag(false);
+    setNeedsPassword(false);
+  }, []);
 
   const loadProfile = useCallback(async (id: string) => {
     const { data, error } = await supabase().from("profiles").select("*").eq("id", id).maybeSingle();
@@ -59,6 +82,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Called on start and every time the player logs in / logs out.
     const apply = async (u: User | null) => {
       setUser(u);
+      // A confirmed (non-anonymous) account that still has to choose a password
+      setNeedsPassword(Boolean(u && !u.is_anonymous && needsPasswordFlag()));
       if (u?.id === currentId) return;
       currentId = u?.id ?? null;
       if (!u) {
@@ -78,7 +103,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     sb.auth.getSession().then(({ data }) => apply(data.session?.user ?? null));
-    const { data: sub } = sb.auth.onAuthStateChange((_event, session) => {
+    const { data: sub } = sb.auth.onAuthStateChange((event, session) => {
+      // Opened the "Reset password" link from the email
+      if (event === "PASSWORD_RECOVERY") setNeedsPasswordFlag(true);
       // run outside the auth callback (Supabase recommends not awaiting inside it)
       setTimeout(() => apply(session?.user ?? null), 0);
     });
@@ -91,14 +118,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshUser = useCallback(async () => {
     const { data } = await supabase().auth.refreshSession();
-    if (data.user) setUser(data.user);
+    if (data.user) {
+      setUser(data.user);
+      setNeedsPassword(!data.user.is_anonymous && needsPasswordFlag());
+    }
   }, []);
 
   const signOut = useCallback(async () => {
     await supabase().auth.signOut();
+    passwordSet();
     setUser(null);
     setProfile(null);
-  }, []);
+  }, [passwordSet]);
 
   return (
     <AuthContext.Provider
@@ -106,6 +137,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         userId: user?.id ?? null,
         email: user?.email || null,
         isAnonymous: Boolean(user?.is_anonymous),
+        pendingEmail: user?.new_email || null,
+        needsPassword,
+        askPassword,
+        passwordSet,
         profile,
         loading,
         error,
