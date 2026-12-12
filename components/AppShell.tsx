@@ -5,6 +5,7 @@ import { useAuth } from "./AuthProvider";
 import { AuthScreen } from "./AuthScreen";
 import { Avatar } from "./Avatar";
 import { BottomNav } from "./BottomNav";
+import { OlegPeek } from "./OlegPeek";
 import { ProfileForm } from "./ProfileForm";
 import { ErrorBox, Spinner } from "./ui";
 
@@ -81,6 +82,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <Header />
       <main className="mx-auto max-w-xl px-4 pt-4 pb-28">{content}</main>
       {profile && <BottomNav />}
+      {profile && <OlegPeek />}
     </>
   );
 }

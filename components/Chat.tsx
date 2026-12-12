@@ -6,8 +6,8 @@ import { fmtTime } from "@/lib/format";
 import { AUTHOR_COLS, type Author, type Message } from "@/lib/types";
 import { useAuth } from "./AuthProvider";
 import { Avatar } from "./Avatar";
-import { Oleg } from "./Oleg";
-import { chatPhrases } from "@/lib/oleg";
+import { Oleg, OlegSvg, useOlegSettings } from "./Oleg";
+import { OLEG_MOODS, chatPhrases, olegSay, parseSticker, stickerCode } from "@/lib/oleg";
 import { ErrorBox, Spinner, errorText } from "./ui";
 
 type ChatMessage = Message & { author?: Author | null };
@@ -23,6 +23,9 @@ export function Chat({ sectionId }: { sectionId: string }) {
   const [error, setError] = useState<string | null>(null);
   const authors = useRef(new Map<string, Author>());
   const stickToBottom = useRef(true);
+  const [stickers, setStickers] = useState(false);
+  const saidHi = useRef(false);
+  const oleg = useOlegSettings();
 
   const authorFor = useCallback(async (id: string) => {
     const cached = authors.current.get(id);
@@ -90,7 +93,24 @@ export function Chat({ sectionId }: { sectionId: string }) {
   async function send(e: React.FormEvent) {
     e.preventDefault();
     const body = text.trim();
-    if (!body || sending) return;
+    if (!body) return;
+    if (await post(body)) {
+      setText("");
+      if (!saidHi.current) {
+        saidHi.current = true;
+        olegSay("wink", "Nice one! 💬");
+      }
+    }
+  }
+
+  async function sendSticker(mood: (typeof OLEG_MOODS)[number]) {
+    setStickers(false);
+    await post(stickerCode(mood));
+  }
+
+  /** Sends a message (text or sticker). Returns true on success. */
+  async function post(body: string) {
+    if (sending) return false;
     setSending(true);
     setError(null);
     const { data, error } = await supabase()
@@ -101,13 +121,13 @@ export function Chat({ sectionId }: { sectionId: string }) {
     setSending(false);
     if (error) {
       setError(errorText(error));
-      return;
+      return false;
     }
-    setText("");
     stickToBottom.current = true;
     // Show it right away (Realtime will deliver the same message; duplicates are skipped).
     const mine = profile as Author | null;
     setMessages((prev) => (prev && !prev.some((x) => x.id === data.id) ? [...prev, { ...(data as Message), author: mine }] : prev));
+    return true;
   }
 
   async function remove(id: string) {
@@ -120,7 +140,7 @@ export function Chat({ sectionId }: { sectionId: string }) {
   if (messages === null) return <Spinner />;
 
   return (
-    <div className="pb-20">
+    <div className={stickers ? "pb-56" : "pb-20"}>
       {error && <ErrorBox>{error}</ErrorBox>}
       {messages.length === 0 ? (
         <div className="py-6">
@@ -133,6 +153,7 @@ export function Chat({ sectionId }: { sectionId: string }) {
             const prev = messages[i - 1];
             const grouped = prev && prev.user_id === m.user_id && new Date(m.created_at).getTime() - new Date(prev.created_at).getTime() < 5 * 60_000;
             const name = m.author?.name ?? "Player";
+            const sticker = parseSticker(m.body);
             return (
               <li key={m.id} className={`flex items-end gap-2 ${mine ? "flex-row-reverse" : ""} ${grouped ? "-mt-2" : ""}`}>
                 <div className="w-8 shrink-0">{!grouped && <Avatar name={name} url={m.author?.avatar_url} size={32} />}</div>
@@ -143,13 +164,19 @@ export function Chat({ sectionId }: { sectionId: string }) {
                       {m.author?.country && ` · ${m.author.country}`} · {fmtTime(m.created_at)}
                     </div>
                   )}
-                  <div
-                    className={`rounded-2xl px-3 py-2 text-left text-[15px] leading-snug break-words whitespace-pre-wrap ${
-                      mine ? "rounded-br-md bg-court-600 text-white" : "rounded-bl-md border border-gray-200 bg-white"
-                    }`}
-                  >
-                    {m.body}
-                  </div>
+                  {sticker ? (
+                    <div className={mine ? "self-end" : ""}>
+                      <OlegSvg size={84} mood={sticker} headband={oleg.headband} ring={false} />
+                    </div>
+                  ) : (
+                    <div
+                      className={`rounded-2xl px-3 py-2 text-left text-[15px] leading-snug break-words whitespace-pre-wrap ${
+                        mine ? "rounded-br-md bg-court-600 text-white" : "rounded-bl-md border border-gray-200 bg-white"
+                      }`}
+                    >
+                      {m.body}
+                    </div>
+                  )}
                   {mine && (
                     <button onClick={() => remove(m.id)} className="mt-0.5 px-1 text-xs text-gray-400 hover:text-red-600">
                       Delete
@@ -166,7 +193,30 @@ export function Chat({ sectionId }: { sectionId: string }) {
         onSubmit={send}
         className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 border-t border-gray-200 bg-white/95 backdrop-blur"
       >
+        {stickers && (
+          <div className="mx-auto grid max-w-xl grid-cols-5 gap-1 border-b border-gray-100 px-4 py-2 sm:grid-cols-9">
+            {OLEG_MOODS.map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => sendSticker(m)}
+                className="flex items-center justify-center rounded-xl py-1 hover:bg-court-50 active:scale-95"
+                aria-label={`Send Oleg sticker: ${m}`}
+              >
+                <OlegSvg size={44} mood={m} headband={oleg.headband} ring={false} />
+              </button>
+            ))}
+          </div>
+        )}
         <div className="mx-auto flex max-w-xl items-end gap-2 px-4 py-2">
+          <button
+            type="button"
+            onClick={() => setStickers((v) => !v)}
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-2xl ${stickers ? "bg-court-100" : "bg-gray-100"}`}
+            aria-label="Oleg stickers"
+          >
+            🥑
+          </button>
           <textarea
             className="input max-h-32 min-h-11 resize-none py-2"
             rows={1}

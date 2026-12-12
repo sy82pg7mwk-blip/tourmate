@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 import type { Section } from "@/lib/types";
 import { useAuth } from "@/components/AuthProvider";
 import { Oleg } from "@/components/Oleg";
-import { homePhrases } from "@/lib/oleg";
+import { homePhrases, olegSay } from "@/lib/oleg";
 import { Empty, ErrorBox, Field, Spinner, errorText } from "@/components/ui";
 
 type Row = Section & { posts: { count: number }[] };
@@ -44,7 +44,10 @@ export default function HomePage() {
     if (!confirm(`Delete "${label}"?\n\nAll its posts and chat messages will be deleted too. This cannot be undone.`)) return;
     const { error } = await supabase().from("sections").delete().eq("id", s.id);
     if (error) alert(errorText(error));
-    else load();
+    else {
+      olegSay("sad", `Goodbye, ${s.name} 👋`);
+      load();
+    }
   }
 
   return (
@@ -133,6 +136,7 @@ function AddSection({ onAdded }: { onAdded: () => void }) {
       setError(errorText(error));
       return;
     }
+    olegSay("surprised", `${name.trim()}? Let's go! ✈️`);
     setName("");
     setCountry("");
     setFlag("");

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { olegSay } from "@/lib/oleg";
 import { categoryInfo } from "@/lib/constants";
 import { fmtDay, timeAgo } from "@/lib/format";
 import type { Author, Post } from "@/lib/types";
@@ -27,7 +28,11 @@ export function PostCard({ post, onChanged }: { post: PostWithAuthor; onChanged:
     const { error } = await supabase().from("posts").update({ is_closed: !post.is_closed }).eq("id", post.id);
     setBusy(false);
     if (error) alert(errorText(error));
-    else onChanged();
+    else {
+      if (post.is_closed) olegSay("wink", "Back in the game! 🎾");
+      else olegSay("love", "Found someone? Awesome! 🙌");
+      onChanged();
+    }
   }
 
   async function remove() {
@@ -36,7 +41,10 @@ export function PostCard({ post, onChanged }: { post: PostWithAuthor; onChanged:
     const { error } = await supabase().from("posts").delete().eq("id", post.id);
     setBusy(false);
     if (error) alert(errorText(error));
-    else onChanged();
+    else {
+      olegSay("sad", "Bye-bye, post 😢");
+      onChanged();
+    }
   }
 
   return (

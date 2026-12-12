@@ -8,6 +8,7 @@ import { PostCard, type PostWithAuthor } from "@/components/PostCard";
 import { ProfileForm } from "@/components/ProfileForm";
 import { SaveAccountForm } from "@/components/SaveAccountForm";
 import { Oleg } from "@/components/Oleg";
+import { OlegSettingsCard } from "@/components/OlegSettingsCard";
 import { profilePhrases } from "@/lib/oleg";
 import { Empty, ErrorBox, Spinner, errorText } from "@/components/ui";
 
@@ -88,6 +89,8 @@ export default function ProfilePage() {
             ))}
           </div>
         ))}
+
+      <OlegSettingsCard />
 
       <section className="card space-y-3">
         <h2 className="font-semibold">Account</h2>

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { olegSay } from "@/lib/oleg";
 import type { Profile, Tour } from "@/lib/types";
 import { useAuth } from "./AuthProvider";
 import { AvatarPicker } from "./AvatarPicker";
@@ -49,6 +50,8 @@ export function ProfileForm({ onSaved, submitLabel = "Save" }: { onSaved?: () =>
       return;
     }
     await refreshProfile();
+    if (profile) olegSay("cool", "Looking good! 😎");
+    else olegSay("love", `Welcome to the tour, ${row.name.split(" ")[0]}! 🥑`);
     setSaved(true);
     onSaved?.();
   }

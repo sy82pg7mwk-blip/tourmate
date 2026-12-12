@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { compressAvatar } from "@/lib/image";
+import { olegSay } from "@/lib/oleg";
 import { Avatar } from "./Avatar";
 import { errorText } from "./ui";
 
@@ -42,6 +43,7 @@ export function AvatarPicker({
       const stale = (old ?? []).map((f) => `${userId}/${f.name}`).filter((p) => p !== path);
       if (stale.length) await storage.remove(stale);
       onChange(storage.getPublicUrl(path).data.publicUrl);
+      olegSay("love", "What a photo! 😍 Now press Save");
     } catch (err) {
       setError(errorText(err));
     } finally {

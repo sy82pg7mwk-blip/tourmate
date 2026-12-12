@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { olegSay } from "@/lib/oleg";
 import { POST_CATEGORIES } from "@/lib/constants";
 import type { PostCategory } from "@/lib/types";
 import { ErrorBox, Field, errorText } from "./ui";
@@ -47,7 +48,10 @@ export function PostForm({
       });
     setSaving(false);
     if (error) setError(errorText(error));
-    else onDone();
+    else {
+      olegSay("laugh", "Great post! Someone will text you soon 🎾");
+      onDone();
+    }
   }
 
   return (

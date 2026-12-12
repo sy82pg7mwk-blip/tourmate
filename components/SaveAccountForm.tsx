@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { olegSay } from "@/lib/oleg";
 import { useAuth } from "./AuthProvider";
 import { ErrorBox, Field, errorText } from "./ui";
 
@@ -40,6 +41,7 @@ export function SaveAccountForm() {
     }
     await refreshUser();
     setBusy(false);
+    olegSay("laugh", "Account saved! Now you'll never lose me 🥹");
   }
 
   return (

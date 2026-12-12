@@ -74,3 +74,8 @@
 @media (prefers-reduced-motion: reduce) {
   .oleg-idle, .oleg-hop, .oleg-bubble { animation: none; }
 }
+
+html,
+body {
+  overflow-x: clip;
+}
