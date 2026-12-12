@@ -6,6 +6,7 @@ import { fmtTime } from "@/lib/format";
 import { AUTHOR_COLS, type Author, type Message } from "@/lib/types";
 import { useAuth } from "./AuthProvider";
 import { Avatar } from "./Avatar";
+import { ReportButton } from "./ReportButton";
 import { Oleg, OlegSvg, useOlegSettings } from "./Oleg";
 import { OLEG_MOODS, chatPhrases, olegSay, parseSticker, stickerCode } from "@/lib/oleg";
 import { ErrorBox, Spinner, errorText } from "./ui";
@@ -17,6 +18,7 @@ const LIMIT = 200;
 /** Shared chat of one section. New messages arrive live via Supabase Realtime. */
 export function Chat({ sectionId }: { sectionId: string }) {
   const { userId, profile } = useAuth();
+  const isAdmin = Boolean(profile?.is_admin);
   const [messages, setMessages] = useState<ChatMessage[] | null>(null);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -177,10 +179,19 @@ export function Chat({ sectionId }: { sectionId: string }) {
                       {m.body}
                     </div>
                   )}
-                  {mine && (
+                  {mine ? (
                     <button onClick={() => remove(m.id)} className="mt-0.5 px-1 text-xs text-gray-400 hover:text-red-600">
                       Delete
                     </button>
+                  ) : (
+                    <span className="mt-0.5 flex items-center gap-3 px-1">
+                      <ReportButton messageId={m.id} />
+                      {isAdmin && (
+                        <button onClick={() => remove(m.id)} className="text-xs font-semibold text-red-600">
+                          Delete (admin)
+                        </button>
+                      )}
+                    </span>
                   )}
                 </div>
               </li>

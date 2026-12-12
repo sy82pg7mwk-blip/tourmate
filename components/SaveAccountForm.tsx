@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { olegSay } from "@/lib/oleg";
@@ -17,6 +18,7 @@ export function SaveAccountForm() {
   const [password, setPassword] = useState("");
   const [password2, setPassword2] = useState("");
   const [show, setShow] = useState(false);
+  const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,6 +41,8 @@ export function SaveAccountForm() {
       );
       return;
     }
+    // remember when the player accepted the Terms (stored in their account, no email is sent)
+    await supabase().auth.updateUser({ data: { terms_accepted_at: new Date().toISOString() } });
     await refreshUser();
     setBusy(false);
     olegSay("laugh", "Account saved! Now you'll never lose me 🥹");
@@ -64,6 +68,14 @@ export function SaveAccountForm() {
       </Field>
       <label className="flex items-center gap-2 text-sm text-gray-700">
         <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> Show password
+      </label>
+      <label className="flex items-start gap-2 text-sm text-gray-700">
+        <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-court-600" checked={agree} onChange={(e) => setAgree(e.target.checked)} required />
+        <span>
+          I&apos;m 16+ (or have my parent&apos;s permission) and I agree to the{" "}
+          <Link href="/terms" className="text-court-700 underline">Terms</Link> and{" "}
+          <Link href="/privacy" className="text-court-700 underline">Privacy Policy</Link>.
+        </span>
       </label>
       {error && <ErrorBox>{error}</ErrorBox>}
       <button className="btn-primary w-full" disabled={busy}>

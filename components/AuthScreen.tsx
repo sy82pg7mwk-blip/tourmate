@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { LegalLinks } from "./LegalPage";
 import { Oleg } from "./Oleg";
 import { ErrorBox, Field, errorText } from "./ui";
 
@@ -13,6 +15,7 @@ export function AuthScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
+  const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -25,7 +28,11 @@ export function AuthScreen() {
     const sb = supabase();
     try {
       if (mode === "signup") {
-        const { data, error } = await sb.auth.signUp({ email: email.trim(), password });
+        const { data, error } = await sb.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { data: { terms_accepted_at: new Date().toISOString() } },
+        });
         if (error) throw error;
         if (!data.session) {
           // "Confirm email" is still ON in Supabase
@@ -114,6 +121,16 @@ export function AuthScreen() {
             </button>
           </div>
         </Field>
+        {mode === "signup" && (
+          <label className="flex items-start gap-2 text-sm text-gray-700">
+            <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-court-600" checked={agree} onChange={(e) => setAgree(e.target.checked)} required />
+            <span>
+              I&apos;m 16+ (or have my parent&apos;s permission) and I agree to the{" "}
+              <Link href="/terms" className="text-court-700 underline">Terms</Link> and{" "}
+              <Link href="/privacy" className="text-court-700 underline">Privacy Policy</Link>.
+            </span>
+          </label>
+        )}
         {error && <ErrorBox>{error}</ErrorBox>}
         {info && <div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">{info}</div>}
         <button className="btn-primary w-full py-3 text-base" disabled={busy}>
@@ -125,6 +142,7 @@ export function AuthScreen() {
             : "Log in with the email and password you used before."}
         </p>
       </form>
+      <LegalLinks />
     </div>
   );
 }

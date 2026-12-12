@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useAuth } from "./AuthProvider";
 import { AuthScreen } from "./AuthScreen";
 import { Avatar } from "./Avatar";
@@ -36,9 +37,13 @@ function Header() {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { loading, error, profile, userId, signOut } = useAuth();
+  const path = usePathname();
+  const isPublic = path === "/terms" || path === "/privacy";
 
   let content: React.ReactNode;
-  if (loading) {
+  if (isPublic) {
+    content = children;
+  } else if (loading) {
     content = <Spinner label="Loading…" />;
   } else if (error === "not-configured") {
     content = (

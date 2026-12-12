@@ -9,6 +9,10 @@ import { ProfileForm } from "@/components/ProfileForm";
 import { SaveAccountForm } from "@/components/SaveAccountForm";
 import { Oleg } from "@/components/Oleg";
 import { OlegSettingsCard } from "@/components/OlegSettingsCard";
+import Link from "next/link";
+import { DeleteAccount } from "@/components/DeleteAccount";
+import { FeedbackCard } from "@/components/FeedbackCard";
+import { LegalLinks } from "@/components/LegalPage";
 import { profilePhrases } from "@/lib/oleg";
 import { Empty, ErrorBox, Spinner, errorText } from "@/components/ui";
 
@@ -92,6 +96,15 @@ export default function ProfilePage() {
 
       <OlegSettingsCard />
 
+      <FeedbackCard />
+
+      {profile.is_admin && (
+        <Link href="/admin" className="card flex items-center justify-between font-semibold">
+          <span>🛡️ Moderation: reports & feedback</span>
+          <span className="text-gray-400">›</span>
+        </Link>
+      )}
+
       <section className="card space-y-3">
         <h2 className="font-semibold">Account</h2>
         {isAnonymous ? (
@@ -115,6 +128,9 @@ export default function ProfilePage() {
           Log out
         </button>
       </section>
+
+      <DeleteAccount />
+      <LegalLinks />
     </div>
   );
 }

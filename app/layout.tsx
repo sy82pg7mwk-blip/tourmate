@@ -4,9 +4,27 @@ import { AuthProvider } from "@/components/AuthProvider";
 import { AppShell } from "@/components/AppShell";
 import { ServiceWorker } from "@/components/ServiceWorker";
 
+const DESCRIPTION =
+  "Find a roommate, share a taxi, a hitting partner or a stringer at ITF tournaments. Board and live chat for each tournament place.";
+
+// Site address for link previews (WhatsApp / Telegram). Netlify sets URL, Vercel sets VERCEL_PROJECT_PRODUCTION_URL.
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  process.env.URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "TourMate — ITF players' board",
-  description: "Find a roommate, share a taxi, a hitting partner or a stringer at ITF tournaments. Board and live chat for each tournament place.",
+  description: DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: "TourMate",
+    title: "TourMate — ITF players' board",
+    description: DESCRIPTION,
+    url: "/",
+  },
+  twitter: { card: "summary_large_image", title: "TourMate — ITF players' board", description: DESCRIPTION },
   applicationName: "TourMate",
   appleWebApp: { capable: true, title: "TourMate", statusBarStyle: "default" },
   icons: {

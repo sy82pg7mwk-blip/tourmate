@@ -79,3 +79,14 @@ html,
 body {
   overflow-x: clip;
 }
+
+/* Terms / Privacy text */
+.legal h2 {
+  @apply pt-2 text-lg font-semibold text-gray-900;
+}
+.legal ul {
+  @apply list-disc space-y-1 pl-5;
+}
+.legal a {
+  @apply text-court-700 underline;
+}

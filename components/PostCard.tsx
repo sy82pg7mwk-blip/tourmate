@@ -9,6 +9,7 @@ import type { Author, Post } from "@/lib/types";
 import { useAuth } from "./AuthProvider";
 import { Avatar } from "./Avatar";
 import { ContactButtons } from "./ContactButtons";
+import { ReportButton } from "./ReportButton";
 import { errorText } from "./ui";
 
 export type PostWithAuthor = Post & {
@@ -17,7 +18,8 @@ export type PostWithAuthor = Post & {
 };
 
 export function PostCard({ post, onChanged }: { post: PostWithAuthor; onChanged: () => void }) {
-  const { userId } = useAuth();
+  const { userId, profile } = useAuth();
+  const isAdmin = Boolean(profile?.is_admin);
   const [busy, setBusy] = useState(false);
   const mine = post.user_id === userId;
   const cat = categoryInfo(post.category);
@@ -36,7 +38,7 @@ export function PostCard({ post, onChanged }: { post: PostWithAuthor; onChanged:
   }
 
   async function remove() {
-    if (!confirm("Delete this post? This cannot be undone.")) return;
+    if (!confirm(mine ? "Delete this post? This cannot be undone." : "Delete this post as admin? This cannot be undone.")) return;
     setBusy(true);
     const { error } = await supabase().from("posts").delete().eq("id", post.id);
     setBusy(false);
@@ -80,6 +82,17 @@ export function PostCard({ post, onChanged }: { post: PostWithAuthor; onChanged:
           person={author}
           message={`Hi ${author.name}! I saw your "${cat.label}" post on TourMate${post.section ? ` (${post.section.name})` : ""}.`}
         />
+      )}
+
+      {!mine && (
+        <div className="flex items-center justify-between gap-2">
+          <ReportButton postId={post.id} />
+          {isAdmin && (
+            <button className="text-xs font-semibold text-red-600" onClick={remove} disabled={busy}>
+              Delete (admin)
+            </button>
+          )}
+        </div>
       )}
 
       {mine && (
