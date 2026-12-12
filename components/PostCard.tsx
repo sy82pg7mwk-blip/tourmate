@@ -10,6 +10,7 @@ import { useAuth } from "./AuthProvider";
 import { Avatar } from "./Avatar";
 import { ContactButtons } from "./ContactButtons";
 import { ReportButton } from "./ReportButton";
+import { MessageButton } from "./PlayerSheet";
 import { errorText } from "./ui";
 
 export type PostWithAuthor = Post & {
@@ -78,10 +79,13 @@ export function PostCard({ post, onChanged }: { post: PostWithAuthor; onChanged:
       <p className="text-[15px] leading-snug break-words whitespace-pre-wrap">{post.body}</p>
 
       {!mine && author && !post.is_closed && (
-        <ContactButtons
-          person={author}
-          message={`Hi ${author.name}! I saw your "${cat.label}" post on TourMate${post.section ? ` (${post.section.name})` : ""}.`}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <MessageButton playerId={author.id} className="inline-flex items-center rounded-full bg-court-600 px-3.5 py-1.5 text-sm font-semibold text-white" />
+          <ContactButtons
+            person={author}
+            message={`Hi ${author.name}! I saw your "${cat.label}" post on TourMate${post.section ? ` (${post.section.name})` : ""}.`}
+          />
+        </div>
       )}
 
       {!mine && (

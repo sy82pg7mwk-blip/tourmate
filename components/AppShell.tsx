@@ -8,6 +8,8 @@ import { Avatar } from "./Avatar";
 import { BottomNav } from "./BottomNav";
 import { OlegPeek } from "./OlegPeek";
 import { ProfileForm } from "./ProfileForm";
+import { Toaster } from "./Toast";
+import { UnreadProvider } from "./Unread";
 import { ErrorBox, Spinner } from "./ui";
 
 function Header() {
@@ -82,12 +84,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     content = children;
   }
 
+  // inside a private chat the input panel takes the bottom of the screen (like in messengers)
+  const inConversation = /^\/chats\/[^/]+$/.test(path);
+
   return (
-    <>
+    <UnreadProvider>
       <Header />
       <main className="mx-auto max-w-xl px-4 pt-4 pb-28">{content}</main>
-      {profile && <BottomNav />}
-      {profile && <OlegPeek />}
-    </>
+      {profile && !inConversation && <BottomNav />}
+      {profile && !inConversation && <OlegPeek />}
+      <Toaster />
+    </UnreadProvider>
   );
 }

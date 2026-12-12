@@ -12,6 +12,7 @@ import { boardPhrases } from "@/lib/oleg";
 import { PostCard, type PostWithAuthor } from "@/components/PostCard";
 import { PostForm } from "@/components/PostForm";
 import { Empty, ErrorBox, Spinner, errorText } from "@/components/ui";
+import { Badge, useUnread } from "@/components/Unread";
 
 type Tab = "board" | "chat";
 
@@ -23,6 +24,7 @@ export default function SectionPage() {
   const [tab, setTabState] = useState<Tab>("board");
   const [filter, setFilter] = useState<PostCategory | "all">("all");
   const [writing, setWriting] = useState(false);
+  const { counts } = useUnread();
 
   // remember the open tab in the address (#chat), so "back" and reload keep it
   useEffect(() => {
@@ -98,7 +100,7 @@ export default function SectionPage() {
             📋 Board
           </button>
           <button className={`rounded-lg py-2 ${tab === "chat" ? "bg-white shadow-sm" : "text-gray-600"}`} onClick={() => setTab("chat")}>
-            💬 Chat
+            💬 Chat {tab !== "chat" && <Badge n={counts[id] ?? 0} className="ml-1" />}
           </button>
         </div>
         {tab === "board" && (
@@ -120,7 +122,7 @@ export default function SectionPage() {
       {error && <ErrorBox>{error}</ErrorBox>}
 
       {tab === "chat" ? (
-        <Chat sectionId={section.id} />
+        <Chat room={{ kind: "section", id: section.id }} />
       ) : (
         <div className="space-y-3">
           {!writing && <Oleg phrases={boardPhrases} size={52} />}

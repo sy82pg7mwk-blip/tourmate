@@ -1,6 +1,6 @@
 // TourMate service worker: makes the site installable and caches static files.
 // Data (Supabase) is always loaded fresh from the network.
-const CACHE = "tourmate-v2";
+const CACHE = "tourmate-v3";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/"])).then(() => self.skipWaiting()));

@@ -23,9 +23,12 @@ export function DeleteAccount() {
     setError(null);
     const sb = supabase();
     try {
-      const storage = sb.storage.from("avatars");
-      const { data: files } = await storage.list(userId);
-      if (files?.length) await storage.remove(files.map((f) => `${userId}/${f.name}`));
+      // remove my photos: profile pictures and photos sent in chats
+      for (const bucket of ["avatars", "chat"]) {
+        const storage = sb.storage.from(bucket);
+        const { data: files } = await storage.list(userId, { limit: 1000 });
+        if (files?.length) await storage.remove(files.map((f) => `${userId}/${f.name}`));
+      }
       const { error } = await sb.rpc("delete_my_account");
       if (error) throw error;
       await sb.auth.signOut({ scope: "local" });

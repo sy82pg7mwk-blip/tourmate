@@ -8,6 +8,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { Oleg } from "@/components/Oleg";
 import { homePhrases, olegSay } from "@/lib/oleg";
 import { Empty, ErrorBox, Field, Spinner, errorText } from "@/components/ui";
+import { Badge, useUnread } from "@/components/Unread";
 
 type Row = Section & { posts: { count: number }[] };
 
@@ -17,6 +18,7 @@ export default function HomePage() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const { counts } = useUnread();
 
   const load = useCallback(async () => {
     const { data, error } = await supabase()
@@ -91,7 +93,13 @@ export default function HomePage() {
                       {n} {n === 1 ? "post" : "posts"}
                     </p>
                   </div>
-                  {!isAdmin && <span className="text-2xl text-gray-300">›</span>}
+                  {counts[s.id] ? (
+                    <span className="flex flex-col items-end text-[11px] font-semibold text-court-700">
+                      💬 <Badge n={counts[s.id]} />
+                    </span>
+                  ) : (
+                    !isAdmin && <span className="text-2xl text-gray-300">›</span>
+                  )}
                 </Link>
                 {isAdmin && (
                   <button

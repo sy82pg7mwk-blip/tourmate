@@ -90,3 +90,39 @@ body {
 .legal a {
   @apply text-court-700 underline;
 }
+
+/* ---- Chat ---- */
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: none; }
+}
+.toast-in { animation: toast-in 0.2s ease-out; }
+
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+.sheet-up { animation: sheet-up 0.22s ease-out; }
+
+@keyframes msg-flash {
+  0%, 60% { background: rgb(217 242 79 / 0.45); }
+  100% { background: transparent; }
+}
+.msg-flash { animation: msg-flash 1.4s ease-out; border-radius: 1rem; }
+
+@keyframes typing-dot {
+  0%, 60%, 100% { opacity: 0.25; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-2px); }
+}
+.typing-dots span { display: inline-block; animation: typing-dot 1.2s infinite; }
+.typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+/* chat wallpaper — soft tennis-court lines */
+.chat-bg {
+  background-color: #eef5ef;
+  background-image:
+    linear-gradient(90deg, rgb(21 132 72 / 0.05) 1px, transparent 1px),
+    linear-gradient(rgb(21 132 72 / 0.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+}

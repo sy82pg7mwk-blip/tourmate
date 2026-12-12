@@ -16,7 +16,7 @@ type Report = {
   created_at: string;
   reporter: Person;
   post: { id: string; body: string; category: string; section: { id: string; name: string } | null; author: Person } | null;
-  message: { id: string; body: string; section: { id: string; name: string } | null; author: Person } | null;
+  message: { id: string; body: string; image_url?: string | null; thread_id?: string | null; section: { id: string; name: string } | null; author: Person } | null;
 };
 
 type Feedback = { id: string; body: string; created_at: string; author: Person };
@@ -39,7 +39,7 @@ export default function AdminPage() {
         .select(
           `id, reason, created_at, reporter:profiles(${P}),
            post:posts(id, body, category, section:sections(id,name), author:profiles(${P})),
-           message:messages(id, body, section:sections(id,name), author:profiles(${P}))`
+           message:messages(*, section:sections(id,name), author:profiles(${P}))`
         )
         .order("created_at", { ascending: false }),
       sb.from("feedback").select(`id, body, created_at, author:profiles(${P})`).order("created_at", { ascending: false }),
@@ -109,12 +109,13 @@ export default function AdminPage() {
               <div key={r.id} className="card space-y-2">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="chip bg-red-100 text-red-800">{r.reason}</span>
-                  <span className="chip bg-gray-100 text-gray-700">{r.post ? "Post" : "Chat message"}</span>
+                  <span className="chip bg-gray-100 text-gray-700">{r.post ? "Post" : r.message?.thread_id ? "Private message" : "Chat message"}</span>
                   {c?.section && <span className="text-gray-500">{c.section.name}</span>}
                   <span className="ml-auto text-gray-400">{timeAgo(r.created_at)}</span>
                 </div>
+                {r.message?.image_url && <img src={r.message.image_url} alt="Reported photo" className="max-h-60 rounded-xl" />}
                 <p className="rounded-xl bg-gray-50 p-3 text-sm break-words whitespace-pre-wrap">
-                  {c ? (sticker ? `[Oleg sticker: ${sticker}]` : c.body) : "(already deleted)"}
+                  {c ? (sticker ? `[Oleg sticker: ${sticker}]` : c.body || "(photo)") : "(already deleted)"}
                 </p>
                 <p className="text-xs text-gray-500">
                   Author: <b>{c?.author?.name ?? "—"}</b> ({c?.author?.country ?? "—"}) · reported by {r.reporter?.name ?? "—"}

@@ -42,8 +42,12 @@ export type Post = {
 
 export type Message = {
   id: string;
-  section_id: string;
+  section_id: string | null; // place chat…
+  thread_id: string | null; // …or private chat
   user_id: string;
   body: string;
+  reply_to: string | null;
+  image_url: string | null;
+  edited_at: string | null;
   created_at: string;
 };
