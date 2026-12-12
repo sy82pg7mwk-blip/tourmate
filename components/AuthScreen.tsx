@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { Oleg } from "./Oleg";
 import { ErrorBox, Field, errorText } from "./ui";
 
 type Mode = "signup" | "login";
@@ -54,6 +55,14 @@ export function AuthScreen() {
           players at the same place.
         </p>
       </div>
+
+      <Oleg
+        phrases={[
+          "Hi! I'm Oleg, your tour buddy 🥑",
+          "Sign up — it takes 20 seconds!",
+          "Already have an account? Tap “Log in”.",
+        ]}
+      />
 
       <div className="grid grid-cols-2 rounded-xl bg-gray-200 p-1 text-sm font-semibold">
         {(

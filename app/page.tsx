@@ -5,6 +5,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { Section } from "@/lib/types";
 import { useAuth } from "@/components/AuthProvider";
+import { Oleg } from "@/components/Oleg";
+import { homePhrases } from "@/lib/oleg";
 import { Empty, ErrorBox, Field, Spinner, errorText } from "@/components/ui";
 
 type Row = Section & { posts: { count: number }[] };
@@ -53,6 +55,8 @@ export default function HomePage() {
           Pick the tournament place — find a roommate, a taxi, a hitting partner or a stringer.
         </p>
       </div>
+
+      <Oleg phrases={homePhrases(profile?.name)} />
 
       {isAnonymous && (
         <Link href="/profile" className="block rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">

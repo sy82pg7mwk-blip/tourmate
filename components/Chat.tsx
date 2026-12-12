@@ -6,6 +6,8 @@ import { fmtTime } from "@/lib/format";
 import { AUTHOR_COLS, type Author, type Message } from "@/lib/types";
 import { useAuth } from "./AuthProvider";
 import { Avatar } from "./Avatar";
+import { Oleg } from "./Oleg";
+import { chatPhrases } from "@/lib/oleg";
 import { ErrorBox, Spinner, errorText } from "./ui";
 
 type ChatMessage = Message & { author?: Author | null };
@@ -121,7 +123,9 @@ export function Chat({ sectionId }: { sectionId: string }) {
     <div className="pb-20">
       {error && <ErrorBox>{error}</ErrorBox>}
       {messages.length === 0 ? (
-        <p className="py-10 text-center text-sm text-gray-500">No messages yet. Say hi to other players 👋</p>
+        <div className="py-6">
+          <Oleg phrases={["No messages yet — be the first! 👋", ...chatPhrases]} size={72} />
+        </div>
       ) : (
         <ul className="space-y-3">
           {messages.map((m, i) => {

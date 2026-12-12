@@ -52,3 +52,25 @@
 @utility chip {
   @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
 }
+
+/* Oleg the mascot */
+@keyframes oleg-idle {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-3px) rotate(-2deg); }
+}
+@keyframes oleg-hop {
+  0% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-14px) rotate(6deg) scale(1.04); }
+  70% { transform: translateY(0) rotate(-4deg) scale(0.97, 1.03); }
+  100% { transform: translateY(0) rotate(0deg) scale(1); }
+}
+@keyframes oleg-bubble {
+  from { opacity: 0; transform: translateY(4px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.oleg-idle { display: inline-block; animation: oleg-idle 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
+.oleg-hop { display: inline-block; animation: oleg-hop 0.45s ease-out; transform-origin: 50% 100%; }
+.oleg-bubble { animation: oleg-bubble 0.25s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .oleg-idle, .oleg-hop, .oleg-bubble { animation: none; }
+}

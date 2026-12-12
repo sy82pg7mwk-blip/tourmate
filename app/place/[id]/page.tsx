@@ -7,6 +7,8 @@ import { supabase } from "@/lib/supabase";
 import { POST_CATEGORIES } from "@/lib/constants";
 import { AUTHOR_COLS, type PostCategory, type Section } from "@/lib/types";
 import { Chat } from "@/components/Chat";
+import { Oleg } from "@/components/Oleg";
+import { boardPhrases } from "@/lib/oleg";
 import { PostCard, type PostWithAuthor } from "@/components/PostCard";
 import { PostForm } from "@/components/PostForm";
 import { Empty, ErrorBox, Spinner, errorText } from "@/components/ui";
@@ -121,6 +123,7 @@ export default function SectionPage() {
         <Chat sectionId={section.id} />
       ) : (
         <div className="space-y-3">
+          {!writing && <Oleg phrases={boardPhrases} size={52} />}
           {writing ? (
             <PostForm
               sectionId={section.id}

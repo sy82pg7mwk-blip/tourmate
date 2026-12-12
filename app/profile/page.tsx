@@ -7,6 +7,8 @@ import { Avatar } from "@/components/Avatar";
 import { PostCard, type PostWithAuthor } from "@/components/PostCard";
 import { ProfileForm } from "@/components/ProfileForm";
 import { SaveAccountForm } from "@/components/SaveAccountForm";
+import { Oleg } from "@/components/Oleg";
+import { profilePhrases } from "@/lib/oleg";
 import { Empty, ErrorBox, Spinner, errorText } from "@/components/ui";
 
 export default function ProfilePage() {
@@ -46,6 +48,8 @@ export default function ProfilePage() {
           </p>
         </div>
       </section>
+
+      <Oleg phrases={profilePhrases({ hasPhoto: Boolean(profile.avatar_url), saved: !isAnonymous })} size={52} />
 
       {isAnonymous && <SaveAccountForm />}
 
