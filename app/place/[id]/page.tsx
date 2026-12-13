@@ -31,7 +31,7 @@ export default function SectionPage() {
   const loadPosts = useCallback(async () => {
     const { data, error } = await supabase()
       .from("posts")
-      .select(`*, author:profiles(${AUTHOR_COLS})`)
+      .select(`*, author:profiles!posts_user_id_fkey(${AUTHOR_COLS})`)
       .eq("section_id", id)
       .order("created_at", { ascending: false })
       .limit(300);

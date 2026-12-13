@@ -38,8 +38,8 @@ export default function AdminPage() {
         .from("reports")
         .select(
           `id, reason, created_at, reporter:profiles(${P}),
-           post:posts(id, body, category, section:sections(id,name), author:profiles(${P})),
-           message:messages(*, section:sections(id,name), author:profiles(${P}))`
+           post:posts(id, body, category, section:sections(id,name), author:profiles!posts_user_id_fkey(${P})),
+           message:messages(*, section:sections(id,name), author:profiles!messages_user_id_fkey(${P}))`
         )
         .order("created_at", { ascending: false }),
       sb.from("feedback").select(`id, body, created_at, author:profiles(${P})`).order("created_at", { ascending: false }),

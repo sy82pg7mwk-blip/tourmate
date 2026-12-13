@@ -129,7 +129,7 @@ export function ChatScreen({ section }: { section: Section }) {
     list.forEach((m) => have.add(m.id));
     const missing = [...new Set(list.map((m) => m.reply_to).filter((id): id is string => Boolean(id) && !have.has(id!)))];
     if (!missing.length) return;
-    const { data } = await supabase().from("messages").select("id,body,image_url,user_id,author:profiles(name)").in("id", missing);
+    const { data } = await supabase().from("messages").select("id,body,image_url,user_id,author:profiles!messages_user_id_fkey(name)").in("id", missing);
     if (!data) return;
     setQuoted((prev) => {
       const next = { ...prev };
@@ -146,7 +146,7 @@ export function ChatScreen({ section }: { section: Section }) {
     (async () => {
       const [{ data: read }, { data, error }] = await Promise.all([
         sb.from("chat_reads").select("last_read_at").eq("room_id", section.id).maybeSingle(),
-        sb.from("messages").select(`*, author:profiles(${AUTHOR_COLS})`).eq("section_id", section.id).order("created_at", { ascending: false }).limit(PAGE),
+        sb.from("messages").select(`*, author:profiles!messages_user_id_fkey(${AUTHOR_COLS})`).eq("section_id", section.id).order("created_at", { ascending: false }).limit(PAGE),
       ]);
       if (cancelled) return;
       if (error) setError(errorText(error));
@@ -261,7 +261,7 @@ export function ChatScreen({ section }: { section: Section }) {
         loadingOlder.current = true;
         const { data } = await supabase()
           .from("messages")
-          .select(`*, author:profiles(${AUTHOR_COLS})`)
+          .select(`*, author:profiles!messages_user_id_fkey(${AUTHOR_COLS})`)
           .eq("section_id", section.id)
           .lt("created_at", first.created_at)
           .order("created_at", { ascending: false })
