@@ -64,15 +64,84 @@
   70% { transform: translateY(0) rotate(-4deg) scale(0.97, 1.03); }
   100% { transform: translateY(0) rotate(0deg) scale(1); }
 }
+@keyframes oleg-spin {
+  0% { transform: translateY(0) rotate(0); }
+  40% { transform: translateY(-18px) rotate(200deg); }
+  80% { transform: translateY(0) rotate(360deg) scale(1.05, 0.95); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes oleg-wiggle {
+  0%, 100% { transform: rotate(0); }
+  15% { transform: rotate(-12deg); }
+  35% { transform: rotate(10deg); }
+  55% { transform: rotate(-8deg); }
+  75% { transform: rotate(5deg); }
+}
+@keyframes oleg-squash {
+  0%, 100% { transform: scale(1); }
+  25% { transform: scale(1.18, 0.8); }
+  50% { transform: translateY(-10px) scale(0.88, 1.12); }
+  75% { transform: scale(1.06, 0.95); }
+}
+@keyframes oleg-flip {
+  0% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-26px) rotate(-180deg) scale(0.95); }
+  100% { transform: translateY(0) rotate(-360deg); }
+}
+@keyframes oleg-shake {
+  0%, 100% { transform: translateX(0); }
+  10%, 50%, 90% { transform: translateX(-4px) rotate(-3deg); }
+  30%, 70% { transform: translateX(4px) rotate(3deg); }
+}
+@keyframes oleg-enter {
+  0% { transform: translateY(30px) scale(0.3); opacity: 0; }
+  60% { transform: translateY(-6px) scale(1.08); opacity: 1; }
+  80% { transform: translateY(0) scale(0.96, 1.04); }
+  100% { transform: none; }
+}
+@keyframes oleg-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
 @keyframes oleg-bubble {
   from { opacity: 0; transform: translateY(4px) scale(0.96); }
   to { opacity: 1; transform: none; }
 }
+/* Oleg running after a tennis ball across the screen */
+@keyframes oleg-run-across {
+  from { transform: translateX(-140px); }
+  to { transform: translateX(calc(100vw + 40px)); }
+}
+@keyframes oleg-run-step {
+  0%, 100% { transform: translateY(0) rotate(4deg); }
+  50% { transform: translateY(-9px) rotate(-4deg); }
+}
+@keyframes oleg-ball-bounce {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-26px) rotate(180deg); }
+}
+/* hanging from the top, swinging */
+@keyframes oleg-swing {
+  0%, 100% { transform: rotate(186deg); }
+  50% { transform: rotate(174deg); }
+}
 .oleg-idle { display: inline-block; animation: oleg-idle 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
 .oleg-hop { display: inline-block; animation: oleg-hop 0.45s ease-out; transform-origin: 50% 100%; }
+.oleg-spin { display: inline-block; animation: oleg-spin 0.7s ease-in-out; transform-origin: 50% 55%; }
+.oleg-wiggle { display: inline-block; animation: oleg-wiggle 0.7s ease-in-out; transform-origin: 50% 100%; }
+.oleg-squash { display: inline-block; animation: oleg-squash 0.6s ease-in-out; transform-origin: 50% 100%; }
+.oleg-flip { display: inline-block; animation: oleg-flip 0.75s ease-in-out; transform-origin: 50% 55%; }
+.oleg-shake { display: inline-block; animation: oleg-shake 0.55s ease-in-out; transform-origin: 50% 100%; }
+.oleg-enter { display: inline-block; animation: oleg-enter 0.7s cubic-bezier(0.3, 1.4, 0.6, 1) both; transform-origin: 50% 100%; }
+.oleg-blink { animation: oleg-blink 4.2s infinite; transform-box: fill-box; transform-origin: center; }
 .oleg-bubble { animation: oleg-bubble 0.25s ease-out; }
+.oleg-run { animation: oleg-run-across var(--run-ms, 5s) linear forwards; }
+.oleg-run-step { display: inline-block; animation: oleg-run-step 0.3s ease-in-out infinite; transform-origin: 50% 100%; }
+.oleg-ball { display: inline-block; animation: oleg-ball-bounce 0.6s ease-in-out infinite; }
+.oleg-swing { display: inline-block; animation: oleg-swing 2.4s ease-in-out infinite; transform-origin: 50% 50%; }
 @media (prefers-reduced-motion: reduce) {
-  .oleg-idle, .oleg-hop, .oleg-bubble { animation: none; }
+  .oleg-idle, .oleg-hop, .oleg-spin, .oleg-wiggle, .oleg-squash, .oleg-flip, .oleg-shake,
+  .oleg-enter, .oleg-blink, .oleg-bubble, .oleg-run-step, .oleg-ball, .oleg-swing { animation: none; }
 }
 
 html,
@@ -123,4 +192,7 @@ body {
   background-color: #e8efe5;
   background-image: radial-gradient(rgb(21 132 72 / 0.07) 1.5px, transparent 1.6px);
   background-size: 22px 22px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .oleg-swing { transform: rotate(180deg); }
 }

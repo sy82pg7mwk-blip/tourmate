@@ -709,7 +709,7 @@ function Composer({
         )}
 
         {stickers && (
-          <div className="grid grid-cols-5 gap-1 px-3 pt-2 sm:grid-cols-9">
+          <div className="grid grid-cols-6 gap-1 px-3 pt-2 sm:grid-cols-11">
             {OLEG_MOODS.map((mood) => (
               <button
                 key={mood}
@@ -721,7 +721,7 @@ function Composer({
                 className="flex items-center justify-center rounded-xl py-1 hover:bg-white active:scale-95"
                 aria-label={`Send Oleg sticker: ${mood}`}
               >
-                <OlegSvg size={46} mood={mood} headband={headband} ring={false} />
+                <OlegSvg size={46} mood={mood} headband={headband} />
               </button>
             ))}
           </div>
@@ -945,7 +945,7 @@ const MessageRow = memo(function MessageRow({
 
           {sticker ? (
             <div className={`flex flex-col ${mine ? "items-end" : "items-start"}`}>
-              <OlegSvg size={100} mood={sticker} headband={headband} ring={false} />
+              <OlegSvg size={100} mood={sticker} headband={headband} />
               <span className="inline-flex items-center gap-1 rounded-full bg-black/25 px-2 py-0.5 text-[11px] text-white">{metaInner}</span>
             </div>
           ) : (

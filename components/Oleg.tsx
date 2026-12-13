@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { DEFAULT_OLEG, OLEG_MOODS, loadOleg, type OlegMood, type OlegPhrase, type OlegSettings } from "@/lib/oleg";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { DEFAULT_OLEG, OLEG_MOODS, OLEG_TRICKS, loadOleg, pick, type OlegMood, type OlegPhrase, type OlegSettings, type OlegTrick } from "@/lib/oleg";
 
 /** Oleg's settings on this phone; updates live when changed in Profile */
 export function useOlegSettings(): OlegSettings {
@@ -21,12 +21,12 @@ const INK = "#1f1f1f";
 
 function DotEyes({ y = 70, r = 4.6 }: { y?: number; r?: number }) {
   return (
-    <>
+    <g className="oleg-blink">
       <circle cx="47" cy={y} r={r} fill={INK} />
       <circle cx="73" cy={y} r={r} fill={INK} />
       <circle cx="48.4" cy={y - 1.4} r={r * 0.28} fill="#fff" />
       <circle cx="74.4" cy={y - 1.4} r={r * 0.28} fill="#fff" />
-    </>
+    </g>
   );
 }
 
@@ -123,6 +123,32 @@ function Face({ mood }: { mood: OlegMood }) {
           <path d="M30 64 Q27 70 30 72 Q33 70 30 64 Z" fill="#7cc4f2" />
         </>
       );
+    case "angry":
+      return (
+        <>
+          {arc("M39 59 L53 66", 3)}
+          {arc("M81 59 L67 66", 3)}
+          <DotEyes y={71} r={4.2} />
+          <rect x="49" y="83" width="22" height="7" rx="3" fill="#fff" stroke={INK} strokeWidth="2" />
+          <path d="M54.5 83 V90 M60 83 V90 M65.5 83 V90" stroke={INK} strokeWidth="1.2" />
+          <g stroke="#e05a4a" strokeWidth="2.2" strokeLinecap="round" fill="none">
+            <path d="M88 30 Q92 26 90 21" />
+            <path d="M95 34 Q100 31 99 25" />
+          </g>
+        </>
+      );
+    case "dizzy":
+      return (
+        <>
+          <path d="M47 70 m-1 0 a1 1 0 1 1 2 0 a2.5 2.5 0 1 1 -5 0 a4 4 0 1 1 8 0" stroke={INK} strokeWidth="2" fill="none" strokeLinecap="round" />
+          <path d="M73 70 m-1 0 a1 1 0 1 1 2 0 a2.5 2.5 0 1 1 -5 0 a4 4 0 1 1 8 0" stroke={INK} strokeWidth="2" fill="none" strokeLinecap="round" />
+          {arc("M48 86 Q52 82 56 86 Q60 90 64 86 Q68 82 72 86", 2.4)}
+          <g fill="#f5c400">
+            <path d="M30 28 l2 4 4 1 -4 1 -2 4 -2 -4 -4 -1 4 -1 z" />
+            <path d="M90 22 l1.6 3.2 3.2 .8 -3.2 .8 -1.6 3.2 -1.6 -3.2 -3.2 -.8 3.2 -.8 z" />
+          </g>
+        </>
+      );
     case "happy":
     default:
       return (
@@ -143,17 +169,14 @@ export function OlegSvg({
   size = 64,
   mood = "happy",
   headband = "#158448",
-  ring = true,
 }: {
   size?: number;
   mood?: OlegMood;
   headband?: string;
-  ring?: boolean;
 }) {
-  const blush = mood === "love" || mood === "laugh" ? 0.85 : mood === "sad" ? 0.25 : 0.55;
+  const blush = mood === "love" || mood === "laugh" || mood === "angry" ? 0.85 : mood === "sad" ? 0.25 : 0.55;
   return (
     <svg viewBox="0 0 120 172" width={size} height={(size * 172) / 120} aria-hidden="true">
-      {ring && <circle cx="66" cy="9" r="7" fill="none" stroke="#b8bcc2" strokeWidth="2.5" />}
       <path d="M47 128 C45 145 44 152 43 158" stroke="#6b3418" strokeWidth="9" strokeLinecap="round" fill="none" />
       <path d="M73 128 C75 145 76 152 77 158" stroke="#6b3418" strokeWidth="9" strokeLinecap="round" fill="none" />
       <ellipse cx="41" cy="161" rx="8" ry="6.5" fill="#6b3418" />
@@ -189,38 +212,64 @@ function norm(p: OlegPhrase, i: number): { text: string; mood: OlegMood } {
   return typeof p === "string" ? { text: p, mood: ROTATING[i % ROTATING.length] } : p;
 }
 
+/** Play one of Oleg's tricks (hop, spin, wiggle…) for a moment */
+export function useTrick() {
+  const [trick, setTrick] = useState<OlegTrick | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const play = useCallback((t?: OlegTrick) => {
+    if (timer.current) clearTimeout(timer.current);
+    setTrick(null);
+    // next frame, so the same trick can play twice in a row
+    requestAnimationFrame(() => setTrick(t ?? pick([...OLEG_TRICKS])));
+    timer.current = setTimeout(() => setTrick(null), 900);
+  }, []);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+  return [trick, play] as const;
+}
+
 /**
- * Oleg with a speech bubble. Tap Oleg (or the bubble) to hear the next phrase.
- * Phrases also change by themselves every ~9 seconds, and so does his face.
+ * Oleg with a speech bubble. Tap Oleg (or the bubble) to hear the next phrase —
+ * he also does a random trick. Phrases change by themselves every ~9 seconds.
  */
 export function Oleg({ phrases, size = 64, className = "" }: { phrases: OlegPhrase[]; size?: number; className?: string }) {
   const [i, setI] = useState(0);
-  const [hop, setHop] = useState(false);
+  const [trick, play] = useTrick();
   const settings = useOlegSettings();
+  const n = phrases.length;
 
   useEffect(() => {
-    setI(Math.floor(Math.random() * phrases.length));
-  }, [phrases.length]);
+    setI(Math.floor(Math.random() * n));
+  }, [n]);
+
+  const randomNext = useCallback(() => {
+    setI((x) => (n < 2 ? 0 : (x + 1 + Math.floor(Math.random() * (n - 1))) % n));
+  }, [n]);
 
   useEffect(() => {
-    if (phrases.length < 2) return;
-    const t = setInterval(() => setI((x) => (x + 1) % phrases.length), 9000);
+    if (n < 2) return;
+    const t = setInterval(() => {
+      randomNext();
+      if (Math.random() < 0.35) play(pick(["oleg-hop", "oleg-wiggle", "oleg-squash"] as OlegTrick[]));
+    }, 9000);
     return () => clearInterval(t);
-  }, [phrases.length]);
+  }, [n, randomNext, play]);
 
   function next() {
-    setI((x) => (x + 1) % phrases.length);
-    setHop(true);
-    setTimeout(() => setHop(false), 450);
+    randomNext();
+    play();
   }
 
-  if (phrases.length === 0) return null;
-  const p = norm(phrases[i % phrases.length], i);
+  if (n === 0) return null;
+  const p = norm(phrases[i % n], i);
 
   return (
     <button type="button" onClick={next} className={`flex w-full items-end gap-2 text-left ${className}`} aria-label="Oleg says">
-      <span className={`shrink-0 ${hop ? "oleg-hop" : "oleg-idle"}`}>
-        <OlegSvg size={size} mood={p.mood} headband={settings.headband} />
+      <span className="oleg-enter shrink-0">
+        <span className={trick ?? "oleg-idle"}>
+          <OlegSvg size={size} mood={p.mood} headband={settings.headband} />
+        </span>
       </span>
       <span
         key={i}

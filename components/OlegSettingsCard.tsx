@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { OLEG_MOODS, olegSay, saveOleg, type OlegSettings } from "@/lib/oleg";
-import { OlegSvg, useOlegSettings } from "./Oleg";
+import { OlegSvg, useOlegSettings, useTrick } from "./Oleg";
 
 const HEADBANDS = [
   { color: "#158448", name: "Court green" },
@@ -17,6 +17,7 @@ const HEADBANDS = [
 export function OlegSettingsCard() {
   const s = useOlegSettings();
   const [mood, setMood] = useState(0);
+  const [trick, play] = useTrick();
 
   function update(patch: Partial<OlegSettings>) {
     saveOleg({ ...s, ...patch });
@@ -25,8 +26,17 @@ export function OlegSettingsCard() {
   return (
     <section className="card space-y-4">
       <div className="flex items-center gap-3">
-        <button type="button" onClick={() => setMood((m) => (m + 1) % OLEG_MOODS.length)} aria-label="Change Oleg's face" className="oleg-idle">
-          <OlegSvg size={60} mood={OLEG_MOODS[mood]} headband={s.headband} />
+        <button
+          type="button"
+          onClick={() => {
+            setMood((m) => (m + 1) % OLEG_MOODS.length);
+            play();
+          }}
+          aria-label="Change Oleg's face"
+        >
+          <span className={trick ?? "oleg-idle"}>
+            <OlegSvg size={60} mood={OLEG_MOODS[mood]} headband={s.headband} />
+          </span>
         </button>
         <div>
           <h2 className="font-semibold">Oleg 🥑</h2>
