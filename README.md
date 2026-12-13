@@ -249,6 +249,36 @@ Netlify тоже подходит. Переменные те же: **Project con
 
 ---
 
+## Защита от ботов (капча Cloudflare Turnstile)
+
+Бесплатно. Обычно игрок её даже не видит — проверка идёт сама за 1–2 секунды (кнопка пишет «Checking you're human…»). Иногда Cloudflare просит нажать галочку.
+
+⚠️ **Порядок важен:** сначала ключ на сайт (шаги 1–2), потом включить в Supabase (шаг 3). Если сделать наоборот — регистрация и вход перестанут работать, пока не добавите ключ на сайт.
+
+**Шаг 1. Получить ключи в Cloudflare**
+1. Откройте **dash.cloudflare.com** → зарегистрируйтесь (бесплатно).
+2. В меню слева **Turnstile** (может быть в разделе *Application security* / *Protect & Connect*) → **Add widget**.
+3. **Widget name**: `TourMate`. **Hostname** → **Add custom hostnames** → адрес сайта без `https://`, например `tourmate.netlify.app` (и свой домен, если есть).
+4. **Widget Mode**: **Managed** → **Create**.
+5. Появятся два ключа: **Site Key** (открытый) и **Secret Key** (секретный). Не закрывайте страницу.
+
+**Шаг 2. Ключ на сайт (Netlify)**
+1. Netlify → проект → **Project configuration → Environment variables → Add a variable**.
+2. Key: **`NEXT_PUBLIC_TURNSTILE_SITE_KEY`**, Value: ваш **Site Key** → **Create variable**.
+3. **Deploys → Trigger deploy → Deploy project**. Подождите 1–2 минуты.
+4. Откройте сайт (не залогиненным) — на кнопке на секунду появится «Checking you're human…», потом «Create account». Значит, работает.
+
+**Шаг 3. Включить проверку в Supabase**
+1. Supabase → **Authentication** → **Attack Protection** (в некоторых версиях: *Bot and Abuse Protection*).
+2. **Enable CAPTCHA protection** → включить. Провайдер: **Turnstile by Cloudflare**.
+3. В поле **Secret key** вставьте **Secret Key** из Cloudflare → **Save**.
+
+Готово. Теперь Supabase не пустит регистрацию или вход без пройденной проверки — бот не сможет создавать аккаунты даже в обход сайта.
+
+Если что-то пошло не так (никто не может войти) — в Supabase выключите **Enable CAPTCHA protection**, сайт сразу снова работает как раньше.
+
+---
+
 ## Правила безопасности (что проверяет база)
 
 - Читать посты, чат и профили может любой вошедший игрок. Почты игроков другим игрокам не видны.

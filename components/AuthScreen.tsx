@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { CAPTCHA_SITE_KEY, Captcha, type CaptchaHandle } from "./Captcha";
 import { LegalLinks } from "./LegalPage";
 import { Oleg } from "./Oleg";
 import { ErrorBox, Field, errorText } from "./ui";
@@ -19,19 +20,25 @@ export function AuthScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  // "are you human?" check (only when the Turnstile key is set)
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const captcha = useRef<CaptchaHandle>(null);
+  const waitingForCaptcha = Boolean(CAPTCHA_SITE_KEY) && !captchaToken;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setInfo(null);
+    if (waitingForCaptcha) return;
     setBusy(true);
     const sb = supabase();
+    const token = captchaToken ?? undefined;
     try {
       if (mode === "signup") {
         const { data, error } = await sb.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { terms_accepted_at: new Date().toISOString() } },
+          options: { data: { terms_accepted_at: new Date().toISOString() }, captchaToken: token },
         });
         if (error) throw error;
         if (!data.session) {
@@ -40,16 +47,19 @@ export function AuthScreen() {
           setMode("login");
         }
       } else {
-        const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
+        const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password, options: { captchaToken: token } });
         if (error) throw error;
       }
     } catch (err) {
       const msg = errorText(err);
       if (/invalid login credentials/i.test(msg)) setError("Wrong email or password.");
       else if (/already registered/i.test(msg)) setError("This email already has an account — tap “Log in”.");
+      else if (/captcha/i.test(msg)) setError("The security check did not pass — please try again.");
       else setError(msg);
     } finally {
       setBusy(false);
+      // a security-check token works only once — get a fresh one for the next try
+      if (CAPTCHA_SITE_KEY) captcha.current?.reset();
     }
   }
 
@@ -131,10 +141,11 @@ export function AuthScreen() {
             </span>
           </label>
         )}
+        {CAPTCHA_SITE_KEY && <Captcha ref={captcha} onToken={setCaptchaToken} />}
         {error && <ErrorBox>{error}</ErrorBox>}
         {info && <div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">{info}</div>}
-        <button className="btn-primary w-full py-3 text-base" disabled={busy}>
-          {busy ? "Please wait…" : mode === "signup" ? "Create account" : "Log in"}
+        <button className="btn-primary w-full py-3 text-base" disabled={busy || waitingForCaptcha}>
+          {busy ? "Please wait…" : waitingForCaptcha ? "Checking you're human…" : mode === "signup" ? "Create account" : "Log in"}
         </button>
         <p className="text-center text-xs text-gray-500">
           {mode === "signup"

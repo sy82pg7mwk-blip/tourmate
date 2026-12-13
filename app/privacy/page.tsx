@@ -51,8 +51,9 @@ export default function PrivacyPage() {
 
       <h2>Service providers</h2>
       <p>
-        TourMate uses Supabase (database, login and photo storage) and a web hosting provider (Netlify or Vercel) to run the
-        site. They process data on our behalf. Data may be processed outside your country, including outside the EU, with
+        TourMate uses Supabase (database, login and photo storage), a web hosting provider (Netlify or Vercel) and Cloudflare
+        Turnstile (a check at sign-up and log-in that protects against bots; it looks at technical signals from your browser,
+        not at your account data) to run the site. They process data on our behalf. Data may be processed outside your country, including outside the EU, with
         the safeguards these providers offer.
       </p>
 
