@@ -16,7 +16,7 @@ type Report = {
   created_at: string;
   reporter: Person;
   post: { id: string; body: string; category: string; section: { id: string; name: string } | null; author: Person } | null;
-  message: { id: string; body: string; image_url?: string | null; thread_id?: string | null; section: { id: string; name: string } | null; author: Person } | null;
+  message: { id: string; body: string; image_url?: string | null; section: { id: string; name: string } | null; author: Person } | null;
 };
 
 type Feedback = { id: string; body: string; created_at: string; author: Person };
@@ -109,7 +109,7 @@ export default function AdminPage() {
               <div key={r.id} className="card space-y-2">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="chip bg-red-100 text-red-800">{r.reason}</span>
-                  <span className="chip bg-gray-100 text-gray-700">{r.post ? "Post" : r.message?.thread_id ? "Private message" : "Chat message"}</span>
+                  <span className="chip bg-gray-100 text-gray-700">{r.post ? "Post" : "Chat message"}</span>
                   {c?.section && <span className="text-gray-500">{c.section.name}</span>}
                   <span className="ml-auto text-gray-400">{timeAgo(r.created_at)}</span>
                 </div>

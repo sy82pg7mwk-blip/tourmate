@@ -84,15 +84,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     content = children;
   }
 
-  // inside a private chat the input panel takes the bottom of the screen (like in messengers)
-  const inConversation = /^\/chats\/[^/]+$/.test(path);
+  // a place chat opens full-screen, like a messenger (own header, no bottom bar)
+  const fullScreen = /^\/place\/[^/]+\/chat$/.test(path) && Boolean(profile);
+  if (fullScreen) {
+    return (
+      <UnreadProvider>
+        {content}
+        <Toaster />
+      </UnreadProvider>
+    );
+  }
 
   return (
     <UnreadProvider>
       <Header />
       <main className="mx-auto max-w-xl px-4 pt-4 pb-28">{content}</main>
-      {profile && !inConversation && <BottomNav />}
-      {profile && !inConversation && <OlegPeek />}
+      {profile && <BottomNav />}
+      {profile && <OlegPeek />}
       <Toaster />
     </UnreadProvider>
   );

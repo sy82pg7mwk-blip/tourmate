@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
+import { useBottomOverlay } from "@/lib/overlay";
 
 /** Panel that slides up from the bottom of the screen (like in WhatsApp / Telegram) */
 export function Sheet({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
+  const overlay = useBottomOverlay(); // keep the last button above a host badge (e.g. "Powered by Netlify")
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -19,6 +21,7 @@ export function Sheet({ onClose, children }: { onClose: () => void; children: Re
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40" onClick={onClose}>
       <div
         className="sheet-up max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-white px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl"
+        style={overlay ? { paddingBottom: overlay + 16 } : undefined}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-gray-300" />

@@ -2,9 +2,6 @@ import { supabase } from "./supabase";
 import { compressPhoto } from "./image";
 import type { Author, Message } from "./types";
 
-/** A chat room: the chat of a place, or a private chat between two players */
-export type Room = { kind: "section" | "dm"; id: string };
-
 export type ChatMessage = Message & {
   author?: Author | null;
   /** only for my messages that are not saved yet */
@@ -14,8 +11,6 @@ export type ChatMessage = Message & {
 };
 
 export const REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🔥", "🙏", "🎾"] as const;
-
-export const roomColumn = (room: Room) => (room.kind === "section" ? "section_id" : "thread_id");
 
 /** "Today", "Yesterday", "Mon, 3 Dec", "3 Dec 2025" */
 export function dayLabel(ts: string) {
@@ -31,7 +26,7 @@ export function dayLabel(ts: string) {
 
 export const hhmm = (ts: string) => new Date(ts).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
-/** "14:05" today, "Yesterday", "Mon", or "3 Dec" — for the chats list */
+/** "14:05" today, "Yesterday", "Mon", or "3 Dec" */
 export function shortWhen(ts: string) {
   const d = new Date(ts);
   const days = (Date.now() - d.getTime()) / 86_400_000;
@@ -72,17 +67,6 @@ export async function markRead(roomId: string) {
     .from("chat_reads")
     .upsert({ room_id: roomId, last_read_at: new Date().toISOString() }, { onConflict: "user_id,room_id" });
   window.dispatchEvent(new Event("chat:read"));
-}
-
-/** Opens (or creates) the private chat with a player; returns the chat id */
-export async function openDm(otherId: string): Promise<string> {
-  const { data, error } = await supabase().rpc("open_dm", { p_other: otherId });
-  if (error) {
-    if (/open_dm|schema cache|does not exist/i.test(error.message))
-      throw new Error("Private chats are not switched on yet (the admin needs to run update-chat.sql in Supabase).");
-    throw error;
-  }
-  return data as string;
 }
 
 /** Short text of a message for previews: "📷 Photo", "🥑 Sticker", or the text */

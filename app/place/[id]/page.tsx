@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { POST_CATEGORIES } from "@/lib/constants";
 import { AUTHOR_COLS, type PostCategory, type Section } from "@/lib/types";
-import { Chat } from "@/components/Chat";
 import { Oleg } from "@/components/Oleg";
 import { boardPhrases } from "@/lib/oleg";
 import { PostCard, type PostWithAuthor } from "@/components/PostCard";
@@ -14,27 +13,20 @@ import { PostForm } from "@/components/PostForm";
 import { Empty, ErrorBox, Spinner, errorText } from "@/components/ui";
 import { Badge, useUnread } from "@/components/Unread";
 
-type Tab = "board" | "chat";
-
 export default function SectionPage() {
   const { id } = useParams<{ id: string }>();
   const [section, setSection] = useState<Section | null | undefined>(undefined);
   const [posts, setPosts] = useState<PostWithAuthor[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTabState] = useState<Tab>("board");
+  const router = useRouter();
   const [filter, setFilter] = useState<PostCategory | "all">("all");
   const [writing, setWriting] = useState(false);
   const { counts } = useUnread();
 
-  // remember the open tab in the address (#chat), so "back" and reload keep it
+  // old links with #chat open the full-screen chat
   useEffect(() => {
-    if (location.hash === "#chat") setTabState("chat");
-  }, []);
-  function setTab(t: Tab) {
-    setTabState(t);
-    history.replaceState(null, "", t === "chat" ? "#chat" : location.pathname);
-    window.scrollTo({ top: 0 });
-  }
+    if (location.hash === "#chat") router.replace(`/place/${id}/chat`);
+  }, [id, router]);
 
   const loadPosts = useCallback(async () => {
     const { data, error } = await supabase()
@@ -94,16 +86,13 @@ export default function SectionPage() {
       </div>
 
       {/* Tabs stay on top while scrolling */}
-      <div className="sticky top-[calc(3.5rem+1px+env(safe-area-inset-top))] z-10 -mx-4 bg-gray-50/95 px-4 py-2 backdrop-blur">
+      <div className="sticky top-[calc(3.5rem+1px+env(safe-area-inset-top))] z-10 -mx-4 bg-gray-50 px-4 py-2">
         <div className="grid grid-cols-2 rounded-xl bg-gray-200 p-1 text-sm font-semibold">
-          <button className={`rounded-lg py-2 ${tab === "board" ? "bg-white shadow-sm" : "text-gray-600"}`} onClick={() => setTab("board")}>
-            📋 Board
-          </button>
-          <button className={`rounded-lg py-2 ${tab === "chat" ? "bg-white shadow-sm" : "text-gray-600"}`} onClick={() => setTab("chat")}>
-            💬 Chat {tab !== "chat" && <Badge n={counts[id] ?? 0} className="ml-1" />}
-          </button>
+          <span className="rounded-lg bg-white py-2 text-center shadow-sm">📋 Board</span>
+          <Link href={`/place/${id}/chat`} className="flex items-center justify-center gap-1 rounded-lg py-2 text-gray-700">
+            💬 Chat <Badge n={counts[id] ?? 0} />
+          </Link>
         </div>
-        {tab === "board" && (
           <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1">
             {[{ value: "all" as const, label: "All", emoji: "" }, ...POST_CATEGORIES].map((c) => (
               <button
@@ -116,14 +105,10 @@ export default function SectionPage() {
               </button>
             ))}
           </div>
-        )}
       </div>
 
       {error && <ErrorBox>{error}</ErrorBox>}
 
-      {tab === "chat" ? (
-        <Chat room={{ kind: "section", id: section.id }} />
-      ) : (
         <div className="space-y-3">
           {!writing && <Oleg phrases={boardPhrases} size={52} />}
           {writing ? (
@@ -150,7 +135,6 @@ export default function SectionPage() {
             visible.map((p) => <PostCard key={p.id} post={p} onChanged={loadPosts} />)
           )}
         </div>
-      )}
     </div>
   );
 }

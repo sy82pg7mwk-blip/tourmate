@@ -41,16 +41,20 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  interactiveWidget: "resizes-content", // Android: the keyboard shrinks the page, the chat input stays visible
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <AuthProvider>
-          <AppShell>{children}</AppShell>
-        </AuthProvider>
-        <ServiceWorker />
+        {/* data-tm marks our app — anything outside it (e.g. a host's badge) is detected by lib/overlay.ts */}
+        <div data-tm>
+          <AuthProvider>
+            <AppShell>{children}</AppShell>
+          </AuthProvider>
+          <ServiceWorker />
+        </div>
       </body>
     </html>
   );

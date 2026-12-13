@@ -1,87 +1,60 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { previewText, toast } from "@/lib/chat";
-import type { Message } from "@/lib/types";
 import { useAuth } from "./AuthProvider";
 
 type Unread = {
-  /** unread messages per room (place id or private chat id) */
+  /** unread chat messages per place id */
   counts: Record<string, number>;
-  /** ids of my private chats (to tell them from places) */
-  dmTotal: number;
-  placesTotal: number;
-  /** grows every time something new arrives — pages can reload on change */
-  version: number;
+  total: number;
   refresh: () => void;
 };
 
-const Ctx = createContext<Unread>({ counts: {}, dmTotal: 0, placesTotal: 0, version: 0, refresh: () => {} });
+const Ctx = createContext<Unread>({ counts: {}, total: 0, refresh: () => {} });
 export const useUnread = () => useContext(Ctx);
 
 /**
- * Keeps the unread badges fresh: asks the database on start, when the app
- * comes back to the screen, when a chat is read, and when a new message arrives.
- * Also shows a small pop-up for new private messages.
+ * Unread badges for place chats. Asks the database on start, when the app
+ * comes back to the screen, after a chat is read, and (at most every few
+ * seconds) when new messages arrive.
  */
 export function UnreadProvider({ children }: { children: React.ReactNode }) {
   const { userId, profile } = useAuth();
-  const path = usePathname();
-  const pathRef = useRef(path);
-  pathRef.current = path;
   const [counts, setCounts] = useState<Record<string, number>>({});
-  const [dmIds, setDmIds] = useState<Set<string>>(new Set());
-  const [version, setVersion] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const enabled = Boolean(userId && profile);
 
   const load = useCallback(async () => {
-    const sb = supabase();
-    const [u, t] = await Promise.all([sb.rpc("my_unread"), sb.from("dm_threads").select("id")]);
-    if (u.error) return; // the chat update is not installed yet — no badges
+    const { data, error } = await supabase().rpc("my_unread");
+    if (error) return; // the chat update is not installed yet — no badges
     const map: Record<string, number> = {};
-    for (const r of (u.data as { room_id: string; unread: number }[]) ?? []) map[r.room_id] = r.unread;
+    for (const r of (data as { room_id: string; unread: number }[]) ?? []) map[r.room_id] = r.unread;
     setCounts(map);
-    setDmIds(new Set(((t.data as { id: string }[]) ?? []).map((x) => x.id)));
   }, []);
 
   const refresh = useCallback(() => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(load, 600);
+    if (timer.current) return;
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      load();
+    }, 2500);
   }, [load]);
 
   useEffect(() => {
     if (!enabled) return;
     load();
-    const onRead = () => refresh();
-    const onVisible = () => document.visibilityState === "visible" && refresh();
+    const onRead = () => load();
+    const onVisible = () => document.visibilityState === "visible" && load();
     window.addEventListener("chat:read", onRead);
     document.addEventListener("visibilitychange", onVisible);
-
     const sb = supabase();
     const channel = sb
       .channel("unread-watch")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, async (payload) => {
-        const m = payload.new as Message;
-        if (m.user_id === userId) return;
-        setVersion((v) => v + 1);
-        refresh();
-        // Pop-up for a private message, unless that chat is open right now
-        if (m.thread_id && pathRef.current !== `/chats/${m.thread_id}`) {
-          const { data } = await sb.from("profiles").select("name,avatar_url").eq("id", m.user_id).maybeSingle();
-          const name = (data as { name: string } | null)?.name ?? "Player";
-          toast({
-            text: `${name}: ${previewText(m)}`,
-            href: `/chats/${m.thread_id}`,
-            avatar: { name, url: (data as { avatar_url: string | null } | null)?.avatar_url ?? null },
-          });
-          navigator.vibrate?.(40);
-        }
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, (p) => {
+        if ((p.new as { user_id: string }).user_id !== userId) refresh();
       })
       .subscribe();
-
     return () => {
       window.removeEventListener("chat:read", onRead);
       document.removeEventListener("visibilitychange", onVisible);
@@ -89,23 +62,8 @@ export function UnreadProvider({ children }: { children: React.ReactNode }) {
     };
   }, [enabled, userId, load, refresh]);
 
-  let dmTotal = 0;
-  let placesTotal = 0;
-  for (const [room, n] of Object.entries(counts)) {
-    if (dmIds.has(room)) dmTotal += n;
-    else placesTotal += n;
-  }
-
-  // "(3) TourMate" in the tab and a number on the installed app icon
-  useEffect(() => {
-    const base = document.title.replace(/^\(\d+\) /, "");
-    document.title = dmTotal ? `(${dmTotal}) ${base}` : base;
-    const nav = navigator as Navigator & { setAppBadge?: (n: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
-    if (dmTotal) nav.setAppBadge?.(dmTotal).catch(() => {});
-    else nav.clearAppBadge?.().catch(() => {});
-  }, [dmTotal, path]);
-
-  return <Ctx.Provider value={{ counts, dmTotal, placesTotal, version, refresh }}>{children}</Ctx.Provider>;
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  return <Ctx.Provider value={{ counts, total, refresh }}>{children}</Ctx.Provider>;
 }
 
 /** Green round number, like in messengers */
